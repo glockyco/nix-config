@@ -555,6 +555,16 @@ Korolev SHALL use a native Windows checkout below the ghq root `~/src` as chezmo
 - **AND** an unchanged apply does not rerun that operation
 - **AND** the Administrator scripts remain explicit elevated runs
 
+### Requirement: Host-local Git settings
+
+The managed Git configuration SHALL end with an include of the unmanaged host-local file `~/.config/git/local.gitconfig`.
+
+#### Scenario: Apply host-local Git settings
+
+- **WHEN** `~/.config/git/local.gitconfig` exists
+- **THEN** the managed global configuration includes it after every other section, so its settings override the managed ones
+- **AND** chezmoi neither creates nor lists the file, and Git runs unchanged when it is absent
+
 ### Requirement: Native Korolev agent session
 
 Korolev SHALL run standalone upstream OMP in Tern against a local Windows checkout, installed and updated by Tern as the single OMP installation, with the personal plugin installed/upgraded by OMP's plugin manager. Required shell, Git, OpenSpec, research and annotation tools SHALL resolve natively. Credentials and session state SHALL stay Windows-local; saved history SHALL not be represented as a surviving process.
