@@ -24,7 +24,7 @@ Chezmoi SHALL own managed user files/setup from home; platform configuration SHA
 #### Scenario: Retain secondary workstation tools
 
 - **WHEN** the Mac configuration is built and native Windows configuration is applied
-- **THEN** the Mac retains Herdr, Ghostty's host cask/Dock and chezmoi theme/settings
+- **THEN** the Mac retains Herdr and its chezmoi theme/settings without Ghostty
 - **AND** Herdr integration remains an explicit Mac owner operation, never an activation/chezmoi-owned OMP file
 - **AND** no retired WSL secondary tool package set remains
 
@@ -78,7 +78,7 @@ Chezmoi modify templates SHALL reapply declared Zed and Karabiner settings while
 
 ### Requirement: Private age credentials remain host-local
 
-Managed Mac credentials SHALL use private whole-file age sources and private destination permissions. The Mac SHALL retain its own age identity. Conversion/decryption SHALL keep plaintext out of repository/store/output and other hosts, with its at-rest trade-off documented. Native Windows SHALL exclude Mac secrets without a separately approved key enrollment; retirement SHALL transfer no credentials or identities.
+Managed credentials SHALL use private whole-file age sources and private destination permissions. Each decrypting host SHALL hold its own age identity, which never leaves it. The Mac SHALL receive every credential, and Korolev only the Fastmail token. Decryption SHALL keep plaintext out of repository, store, output and other hosts, and its at-rest trade-off SHALL be documented. Retirement SHALL transfer no credentials or identities.
 
 #### Scenario: Convert existing credentials
 
@@ -91,9 +91,15 @@ Managed Mac credentials SHALL use private whole-file age sources and private des
 - **THEN** destination files have mode 0600 in a private directory
 - **AND** Fastmail and opt-in direnv helpers use new paths without printing values
 
+#### Scenario: Apply on Korolev
+
+- **WHEN** Korolev applies with its own identity
+- **THEN** `~/.config/credentials/fastmail-token` holds the token
+- **AND** no Cloudflare token, Mac identity or WSL authentication file is copied
+
 #### Scenario: Apply on another platform
 
-- **WHEN** native Windows applies without separately enrolled key access
+- **WHEN** native Windows applies without an enrolled identity of its own
 - **THEN** Mac credential sources are excluded
 - **AND** no Mac token, private age identity or WSL authentication file is copied
 
@@ -314,3 +320,12 @@ Both managed hosts, macbook-pro and native Windows korolev, SHALL provide `UNPAY
 - WHEN the Unpaywall environment declaration is applied
 - THEN no unrelated environment value, application, configuration or runtime state is removed
 - AND neither OMP nor its plugins or Tern are installed or reconfigured by this change
+
+### Requirement: Mail server configuration
+
+Chezmoi SHALL deliver `~/.config/omp-mail/config.json` on the Mac and Korolev with the service address patterns that the personal plugin's `mail` server leaves out of searches by default. The file SHALL hold no credential.
+
+#### Scenario: Search on either host
+
+- **WHEN** an agent searches private mail on the Mac or Korolev
+- **THEN** mail to the sign-up account and to Masked Email addresses is left out by default

@@ -11,11 +11,11 @@
 
 ## 3. Mail configuration
 
-- [ ] 3.1 Add `home/dot_config/omp-mail/config.json`. Verify that `chezmoi managed` lists it on the Mac and Korolev.
+- [x] 3.1 Add `home/dot_config/omp-mail/config.json`. Verify that `chezmoi managed` lists it on the Mac and Korolev.
 
 ## 4. Acceptance
 
-- [ ] 4.1 Run the README checks for Darwin and Windows, `chezmoi apply` on Korolev from the branch and the Mac's activation. Verify that Korolev's `~/.config/credentials` holds only `fastmail-token`, that the Mac still has all three credentials, and that the personal plugin's `mail` server finds private mail on Korolev.
+- [x] 4.1 Run the README checks for Darwin and Windows, `chezmoi apply` on Korolev from the branch and the Mac's activation. Verify that Korolev's `~/.config/credentials` holds only `fastmail-token`, that the Mac still has all three credentials, and that the personal plugin's `mail` server finds private mail on Korolev.
 
 ## Workflow follow-up
 
