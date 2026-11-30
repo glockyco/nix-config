@@ -693,17 +693,22 @@ def main():
         selected = fixture.run("execute-template", input=ignore, overrides=overrides)
         require(
             {
-                ".config/credentials/cloudflare-dns-token",
-                ".config/credentials/cloudflare-workers-token",
+                ".config/credentials/cloudflare-dns-token*",
+                ".config/credentials/cloudflare-workers-token*",
             }
             <= lines(selected),
             "Windows exposes Mac-only credentials",
         )
         managed = fixture.run("managed", overrides=overrides).splitlines()
+        # The fixture runs without age, so it lists the sources under their .age names.
+        credentials = [
+            path.removesuffix(".age")
+            for path in managed
+            if path.startswith(".config/credentials/")
+        ]
         require(
-            [path for path in managed if path.startswith(".config/credentials/")]
-            == [".config/credentials/fastmail-token"],
-            "Windows manages credentials other than the Fastmail token",
+            credentials == [".config/credentials/fastmail-token"],
+            f"Windows manages credentials other than the Fastmail token: {credentials}",
         )
         # Only Windows receives the PowerShell profile and the shell files it reads.
         for path in (
