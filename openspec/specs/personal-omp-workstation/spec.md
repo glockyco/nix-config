@@ -138,13 +138,13 @@ OMP updates SHALL remain explicit host operations outside activation: Tern's man
 
 ### Requirement: Tern terminal delivery
 
-Tern SHALL remain the primary interactive OMP terminal on Mac and native Windows Korolev. The Mac SHALL retain its manual self-updating bundle, CLI PATH and Dock pin plus secondary Ghostty and Herdr. Korolev SHALL retain C3's native Tern/OMP ownership without a Linux session dependency. Activation SHALL not manage Herdr's OMP integration; owner installation remains explicit on the Mac.
+Tern SHALL remain the primary interactive OMP terminal on Mac and native Windows Korolev. The Mac SHALL retain its manual self-updating bundle, CLI PATH and Dock pin plus secondary Herdr. The Mac SHALL NOT declare Ghostty. Korolev SHALL retain C3's native Tern/OMP ownership without a Linux session dependency. Activation SHALL not manage Herdr's OMP integration; owner installation remains explicit on the Mac.
 
 #### Scenario: Activate the Mac terminal cutover
 
 - **WHEN** reviewed Mac configuration activates after upstream OMP/plugin verification
 - **THEN** Tern remains primary with its Dock entry and declared CLI path
-- **AND** Ghostty and Herdr remain installed
+- **AND** Herdr remains installed and Ghostty is neither installed nor pinned
 - **AND** activation does not touch Herdr's OMP integration
 
 #### Scenario: Start native Korolev work

@@ -2,7 +2,7 @@
 
 ### Requirement: Private age credentials remain host-local
 
-Managed credentials SHALL use private whole-file age sources and private destination permissions. Each host that decrypts credentials SHALL hold its own age identity, which never leaves it. The Mac SHALL receive every credential. Korolev SHALL receive only the Fastmail token, encrypted also to Korolev's recipient. Conversion/decryption SHALL keep plaintext out of repository/store/output and other hosts, with its at-rest trade-off documented. Retirement SHALL transfer no credentials or identities.
+Managed credentials SHALL use private whole-file age sources and private destination permissions. Each decrypting host SHALL hold its own age identity, which never leaves it. The Mac SHALL receive every credential, and Korolev only the Fastmail token. Decryption SHALL keep plaintext out of repository, store, output and other hosts, and its at-rest trade-off SHALL be documented. Retirement SHALL transfer no credentials or identities.
 
 #### Scenario: Convert existing credentials
 
@@ -20,8 +20,6 @@ Managed credentials SHALL use private whole-file age sources and private destina
 - **WHEN** Korolev applies with its own identity
 - **THEN** `~/.config/credentials/fastmail-token` holds the token
 - **AND** no Cloudflare token, Mac identity or WSL authentication file is copied
-
-#### Scenario: Apply on Windows without an identity
 
 #### Scenario: Apply on another platform
 
