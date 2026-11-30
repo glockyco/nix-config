@@ -58,3 +58,6 @@
     helper =
     helper = !gh auth git-credential
 {{ end -}}
+# Host-local settings that stay out of this repository, such as a partner server's identity and credential helper. Last, so they override the managed ones; Git skips the include when the file is absent.
+[include]
+    path = ~/.config/git/local.gitconfig
