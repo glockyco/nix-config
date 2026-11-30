@@ -35,12 +35,6 @@ cask = "karabiner-elements"
 rationale = "The vendor package supplies the signed DriverKit extension."
 
 [[hosts.macbook-pro.applications]]
-cask = "ghostty"
-appPath = "/Applications/Ghostty.app"
-dockPosition = 5
-rationale = "Secondary terminal beside Tern; the bundle matches the declared Neo2 rules."
-
-[[hosts.macbook-pro.applications]]
 cask = "fork"
 appPath = "/Applications/Fork.app"
 dockPosition = 10
@@ -63,7 +57,9 @@ rationale = "Brave hosts the Chrome-only browser relay."
 
 [[hosts.macbook-pro.applications]]
 cask = "thunderbird"
-rationale = "Mozilla supplies the signed binary and updater."
+appPath = "/Applications/Thunderbird.app"
+dockPosition = 5
+rationale = "Mozilla supplies the signed binary and updater. The mail server reads its offline copy, which stays current only while it runs."
 
 [[hosts.macbook-pro.applications]]
 cask = "secretive"
