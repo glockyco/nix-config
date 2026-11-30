@@ -9,8 +9,6 @@ Applications/**
 Air
 .config/zed
 .config/zed/**
-.config/ghostty
-.config/ghostty/**
 .config/karabiner
 .config/karabiner/**
 .config/colima
@@ -33,8 +31,6 @@ Applications
 Applications/**
 .config/zed
 .config/zed/**
-.config/ghostty
-.config/ghostty/**
 .config/karabiner
 .config/karabiner/**
 .config/credentials

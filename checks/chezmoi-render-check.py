@@ -912,7 +912,6 @@ def main():
                 ".config/zed",
                 "Air",
                 "Library/Application Support/BraveSoftware",
-                ".config/ghostty",
             ):
                 require(
                     not (no_role_fixture.target / destination).exists(),
