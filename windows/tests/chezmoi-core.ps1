@@ -215,6 +215,28 @@ $history = if ($Interactive) { (Get-PSReadLineOption).AddToHistoryHandler } else
     $null = Invoke-CoreNative git @('-C', $repository, 'config', 'user.email', 'fixture-local@example.invalid')
     Assert-Core ((Get-CoreGit 'user.email' $repository) -eq 'fixture-local@example.invalid') 'local Git email must override both global and GitHub include'
   }
+  $includes = @((Invoke-CoreNative git @('config', '--global', '--get-all', 'include.path')) -split "`r?`n")
+  Assert-Core ($includes[-1] -ceq '~/.config/git/local.gitconfig') 'the host-local Git file must be the last include'
+  # The host-local file is outside chezmoi and overrides the identity and helper for one server only.
+  $localGit = Join-Path $target '.config/git/local.gitconfig'
+  $partnerIdentity = Join-Path $target '.config/git/partner-identity.gitconfig'
+  Write-CoreFile $partnerIdentity "[user]`n  email = partner@example.invalid`n"
+  Write-CoreFile $localGit "[includeIf `"hasconfig:remote.*.url:https://partner.example/**`"]`n  path = ~/.config/git/partner-identity.gitconfig`n[credential `"https://partner.example`"]`n  helper =`n  helper = fixture-partner-helper`n"
+  Assert-Core (-not (((Invoke-CoreChezmoi @('managed', '--path-style=relative')) -split "`r?`n") -contains '.config/git/local.gitconfig')) 'chezmoi must not manage the host-local Git file'
+  $localCases = @(
+    @('outside/partner clone', 'https://partner.example/team/project.git', 'partner@example.invalid'),
+    @('outside/github clone with local file', 'https://github.com/glockyco/project.git', $gitHubEmail),
+    @('outside/work project with local file', '', $workEmail)
+  )
+  foreach ($entry in $localCases) {
+    $repository = Join-Path $target $entry[0]
+    $null = Invoke-CoreNative git @('init', '-q', $repository)
+    if ($entry[1]) { $null = Invoke-CoreNative git @('-C', $repository, 'remote', 'add', 'origin', $entry[1]) }
+    Assert-Core ((Get-CoreGit 'user.email' $repository) -eq $entry[2]) "identity with a host-local file in $($entry[0]) drifted"
+  }
+  Assert-Core ((Invoke-CoreNative git @('config', '--get-urlmatch', 'credential.helper', 'https://partner.example')) -ceq 'fixture-partner-helper') 'the host-local file must set the helper for its server'
+  Assert-Core ((Invoke-CoreNative git @('config', '--get-urlmatch', 'credential.helper', 'https://github.com')) -ceq $expectedHelper) 'the host-local file must leave the helper of other hosts unchanged'
+  Remove-Item -LiteralPath $localGit, $partnerIdentity
   $sshPath = Join-Path $target '.ssh/config'
   $sshText = [IO.File]::ReadAllText($sshPath)
   Assert-Core ($sshText -notmatch '(?im)^\s*Control(Master|Path|Persist)\s|/root/|builder-key|IdentityAgent|UseKeychain') 'Windows SSH must omit unsupported multiplexing, Mac agent and root builder identity'
