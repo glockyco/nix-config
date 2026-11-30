@@ -7,6 +7,6 @@
 
 ## 2. Verify and publish
 
-- [ ] 2.1 Validate this change strictly and run the Darwin checks for the Mac configuration.
+- [x] 2.1 Validate this change strictly and run the Darwin checks for the Mac configuration.
 - [ ] 2.2 Open a pull request and wait for green checks.
 - [ ] 2.3 Activate the Mac and check that Thunderbird sits between Teams and Tern and Ghostty is gone.
