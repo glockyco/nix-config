@@ -81,6 +81,10 @@ def inventory_errors(source: Path) -> list[Path]:
         directory = facts["directory"]
         if directory != ".config/credentials":
             return [facts_path]
+        windows = facts.get("windows", {"hosts": [], "names": []})
+        shared = windows["names"]
+        if not set(shared) <= set(names) or not isinstance(windows["hosts"], list):
+            return [facts_path]
     except (OSError, ValueError, KeyError, TypeError):
         return [facts_path]
     parent = source / "dot_config/private_credentials"
@@ -90,10 +94,15 @@ def inventory_errors(source: Path) -> list[Path]:
     errors = list(actual - expected)
     for path in sorted(expected):
         try:
-            if (
-                not path.is_file()
-                or path.is_symlink()
-                or not valid_age(path.read_bytes())
+            payload = path.read_bytes()
+            if path.is_symlink() or not valid_age(payload):
+                errors.append(path)
+            # A credential that a Windows host receives needs that host's stanza
+            # beside the Mac's.
+            elif path.name.removeprefix("encrypted_private_").removesuffix(
+                ".age"
+            ) in shared and (
+                payload.count(b"\n-> X25519 ") < 1 + len(windows["hosts"])
             ):
                 errors.append(path)
         except OSError:

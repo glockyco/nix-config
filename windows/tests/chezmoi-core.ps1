@@ -89,7 +89,10 @@ try {
   Assert-Core ($persisted.interpreters.ps1.command -ceq 'pwsh') 'Windows init must explicitly use PowerShell 7'
   Assert-Core (($persisted.interpreters.ps1.args -join '|') -ceq '-NoLogo|-NoProfile|-NonInteractive|-File') 'Windows init must persist unattended PowerShell 7 arguments'
   $initText = [IO.File]::ReadAllText($config)
-  Assert-Core ($initText -notmatch 'recipient|identity|encryption|useBuiltinAge') 'native init must not select Mac age or secret identity'
+  $credentialFacts = (Get-Content -LiteralPath (Join-Path $checkout 'home/.chezmoidata/credentials.toml') -Raw)
+  $windowsRecipient = [regex]::Match($credentialFacts, '(?ms)^\[credentials\.windows\].*?^recipient = "([^"]+)"').Groups[1].Value
+  $macRecipient = [regex]::Match($credentialFacts, '(?m)^recipient = "([^"]+)"').Groups[1].Value
+  Assert-Core ($initText -match [regex]::Escape($windowsRecipient) -and $initText -notmatch [regex]::Escape($macRecipient)) 'Korolev init must select its own age recipient, never the Mac''s'
   Initialize-CoreConfig
   $facts = Invoke-CoreChezmoi @('data', '--format=json') | ConvertFrom-Json
   $platformFixture = @{ home = $target; checkout = $checkout; ghqRoot = ((Join-Path $target 'src').Replace('\', '/')) }
@@ -105,7 +108,9 @@ try {
   $null = Invoke-CoreChezmoi (@('apply', '--exclude=scripts') + @($coreTargets | ForEach-Object { Join-Path $target $_ }))
   $managed = @(((Invoke-CoreChezmoi @('managed', '--path-style=relative')) -split "`r?`n") | ForEach-Object { $_.Replace('\', '/') })
   foreach ($forbidden in @('.ssh/builder-known-hosts', '.zshenv', '.zshrc')) { Assert-Core ($forbidden -notin $managed) "Windows unexpectedly manages $forbidden" }
-  Assert-Core (-not (@($managed | Where-Object { $_ -match 'credentials|hosts\.yml|\.omp|Library/' }).Count)) 'native source must not manage Mac secrets or authentication/runtime state'
+  $credentials = @($managed | Where-Object { $_ -like '.config/credentials/*' })
+  Assert-Core (($credentials -join ',') -ceq '.config/credentials/fastmail-token') 'Korolev must manage exactly the Fastmail token among the credentials'
+  Assert-Core (-not (@($managed | Where-Object { $_ -notlike '.config/credentials*' -and $_ -match 'credentials|hosts\.yml|\.omp|Library/' }).Count)) 'native source must not manage Mac secrets or authentication/runtime state'
   $renderedPlugins = Get-Content -LiteralPath (Join-Path $target $pluginManifest) -Raw | ConvertFrom-Json -NoEnumerate
   Assert-Core ($pluginManifest -in $managed -and $renderedPlugins.Count -eq $facts.omp.plugins.Count) 'Windows must manage the complete OMP plugin manifest'
   for ($index = 0; $index -lt $facts.omp.plugins.Count; $index++) {
