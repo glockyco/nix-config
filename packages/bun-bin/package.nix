@@ -8,11 +8,11 @@
 # omp-agent-setup selects this version in `.bun-version`. nixpkgs' `bun` stays
 # for the packages that build with it, so this package has its own name.
 let
-  version = "1.4.4";
+  version = "1.4.5";
   assets = {
     aarch64-darwin = {
       name = "bun-darwin-aarch64";
-      hash = "sha256-wkDX8My5DCY6hJ/NsJt+5iYw2SE0jtaq/ahrnVd7xRA=";
+      hash = "sha256-tda8LhPK8U5XyJZh6J79Bz/xYWW0G/5DiCYWQQYJzRA=";
     };
   };
   system = stdenvNoCC.hostPlatform.system;

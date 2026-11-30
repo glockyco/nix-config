@@ -209,7 +209,7 @@
       ],
       "scope": "user",
       "versionPolicy": "pinned",
-      "version": "1.4.4",
+      "version": "1.4.5",
       "consumer": "omp-agent-setup/.bun-version",
       "executable": "bun.exe",
       "installerType": "zip"
