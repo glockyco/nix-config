@@ -28,12 +28,13 @@
 {{- end -}}
 sourceDir = {{ $source | quote }}
 mode = "file"
-{{ if eq .chezmoi.os "darwin" -}}
+{{ $enrolled := and (eq .chezmoi.os "windows") (has $host $credentials.windows.hosts) -}}
+{{ if or (eq .chezmoi.os "darwin") $enrolled -}}
 encryption = "age"
 useBuiltinAge = true
 [age]
 identity = {{ joinPath .chezmoi.homeDir $credentials.identity | quote }}
-recipient = {{ $credentials.recipient | quote }}
+recipient = {{ (ternary $credentials.windows.recipient $credentials.recipient $enrolled) | quote }}
 {{ end }}
 {{ if eq .chezmoi.os "windows" -}}
 [interpreters.ps1]

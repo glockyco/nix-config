@@ -24,6 +24,18 @@
       "installerType": "zip"
     },
     {
+      "name": "package age",
+      "kind": "winget",
+      "id": "FiloSottile.age",
+      "roles": [
+        "credential-encryption"
+      ],
+      "scope": "user",
+      "versionPolicy": "present",
+      "executable": "age-keygen.exe",
+      "installerType": "zip"
+    },
+    {
       "name": "package browser",
       "kind": "winget",
       "id": "Zen-Team.Zen-Browser",

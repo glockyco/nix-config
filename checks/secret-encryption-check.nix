@@ -24,10 +24,22 @@ runCommand "check-secret-encryption"
     umask 077
     age-keygen -o "$TMPDIR/identity" 2>/dev/null
     recipient="$(age-keygen -y "$TMPDIR/identity")"
+    age-keygen -o "$TMPDIR/windows-identity" 2>/dev/null
+    windows_recipient="$(age-keygen -y "$TMPDIR/windows-identity")"
     printf 'synthetic credential\n' > "$TMPDIR/plaintext"
     for name in fastmail-token cloudflare-dns-token cloudflare-workers-token; do
-      age -r "$recipient" -o "source/home/dot_config/private_credentials/encrypted_private_$name.age" "$TMPDIR/plaintext"
+      extra=()
+      # Windows hosts receive only the Fastmail token.
+      if [ "$name" = fastmail-token ]; then extra=(-r "$windows_recipient"); fi
+      age -r "$recipient" "''${extra[@]}" -o "source/home/dot_config/private_credentials/encrypted_private_$name.age" "$TMPDIR/plaintext"
     done
+    age -d -i "$TMPDIR/windows-identity" source/home/dot_config/private_credentials/encrypted_private_fastmail-token.age \
+      | cmp "$TMPDIR/plaintext" -
+    if age -d -i "$TMPDIR/windows-identity" source/home/dot_config/private_credentials/encrypted_private_cloudflare-dns-token.age \
+      >/dev/null 2>&1; then
+      echo "a Windows identity decrypts a Mac-only credential" >&2
+      exit 1
+    fi
     cp ${../home/.chezmoidata/credentials.toml} source/home/.chezmoidata/credentials.toml
     python ${./secret-encryption-check.py} source/home
     printf 'home\n' > source/.chezmoiroot

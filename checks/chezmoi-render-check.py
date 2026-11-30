@@ -684,7 +684,7 @@ def main():
                 ".config/credentials/**" in lines(checked),
                 "production ciphertext not excluded in checkMode",
             )
-        # A Windows render must exclude the Mac's credential sources.
+        # Korolev holds its own identity and receives only the Fastmail token.
         overrides = {
             "chezmoi": fixture.overrides["chezmoi"] | {"os": "windows"},
             "checkMode": False,
@@ -692,16 +692,18 @@ def main():
         }
         selected = fixture.run("execute-template", input=ignore, overrides=overrides)
         require(
-            {".config/credentials", ".config/credentials/**"} <= lines(selected),
-            "Windows exposes production credentials without checkMode",
+            {
+                ".config/credentials/cloudflare-dns-token",
+                ".config/credentials/cloudflare-workers-token",
+            }
+            <= lines(selected),
+            "Windows exposes Mac-only credentials",
         )
         managed = fixture.run("managed", overrides=overrides).splitlines()
         require(
-            not any(
-                path == ".config/credentials" or path.startswith(".config/credentials/")
-                for path in managed
-            ),
-            "Windows manages production credential sources",
+            [path for path in managed if path.startswith(".config/credentials/")]
+            == [".config/credentials/fastmail-token"],
+            "Windows manages credentials other than the Fastmail token",
         )
         # Only Windows receives the PowerShell profile and the shell files it reads.
         for path in (

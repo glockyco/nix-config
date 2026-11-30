@@ -15,8 +15,14 @@ Air
 .config/karabiner/**
 .config/colima
 .config/colima/**
+{{ if and $windows (has .host .credentials.windows.hosts) }}
+{{ range .credentials.names }}{{ if not (has . $.credentials.windows.names) }}
+.config/credentials/{{ . }}
+{{ end }}{{ end }}
+{{ else }}
 .config/credentials
 .config/credentials/**
+{{ end }}
 .config/direnv/lib/use_cloudflare_*.sh
 darwin-*
 {{ else }}
