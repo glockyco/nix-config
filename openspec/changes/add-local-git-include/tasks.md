@@ -6,7 +6,7 @@
 
 ## 2. Rollout
 
-- [ ] 2.1 Run the README's Windows checks and the engine's dry run, then `chezmoi apply` on Korolev from the branch. Verify that `git config --global --get-all include.path` ends with the local file and that `chezmoi managed` does not list it.
+- [x] 2.1 Run the README's Windows checks and the engine's dry run, then `chezmoi apply` on Korolev from the branch. Verify that `git config --global --get-all include.path` ends with the local file and that `chezmoi managed` does not list it.
 
 ## Workflow follow-up
 
