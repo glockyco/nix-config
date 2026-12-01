@@ -16,6 +16,9 @@
     let
       hosts = lib.filterAttrs (_: host: host.system == system) config.fleet.hosts;
       inherit (import ../modules/shared) binaryCaches tailnetPeers;
+      windowsOpenSpec = lib.findFirst (
+        app: builtins.elem "openspec" (app.roles or [ ])
+      ) (throw "Windows must declare an OpenSpec consumer") (lib.importJSON ../windows/workstation.json).applications;
       supports = package: lib.meta.availableOn pkgs.stdenv.hostPlatform package;
       # The fixtures render variants; the policy under test is the exported
       # one that the workflow applies.
@@ -132,6 +135,9 @@
             assert builtins.elem pkgs.git.drvPath (
               map (package: package.drvPath) hostConfig.environment.systemPackages
             );
+            assert lib.assertMsg (
+              pkgs.openspec.version == windowsOpenSpec.version
+            ) "OpenSpec pins differ: Nix ${pkgs.openspec.version}, Windows ${windowsOpenSpec.version}";
             pkgs.runCommand "check-${host.name}-agent-tools" { nativeBuildInputs = [ pkgs.openspec ]; } ''
               reported="$(HOME="$TMPDIR" openspec --version)"
               if [ "$reported" != "${pkgs.openspec.version}" ]; then
@@ -377,6 +383,9 @@
 
         dnsZone = pkgs.callPackage ../checks/dns-zone.nix { };
         hostDeclaration = pkgs.callPackage ../checks/host-declaration-check.nix { };
+        plannotatorPins = pkgs.callPackage ../checks/plannotator-pins.nix {
+          version = pkgs.plannotator.version;
+        };
         chezmoiFactTypes = pkgs.callPackage ../checks/chezmoi-facts-check.nix {
           hosts = config.fleet.hosts;
         };
