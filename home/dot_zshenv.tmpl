@@ -19,4 +19,6 @@ export COLIMA_HOME="$HOME/.config/colima"
 export COLIMA_SAVE_CONFIG=false
 export DOCKER_CONTEXT=colima
 {{ end -}}
+# Load Unity's optional environment for interactive and non-interactive shells.
+if [ -f "$HOME/.unity/env" ]; then . "$HOME/.unity/env"; fi
 {{ end -}}

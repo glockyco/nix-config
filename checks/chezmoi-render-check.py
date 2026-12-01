@@ -228,6 +228,9 @@ def assert_portable(fixture, facts):
             executable.parent.mkdir(parents=True, exist_ok=True)
             executable.write_text("#!/bin/sh\nexit 0\n")
             executable.chmod(0o755)
+        unity_env = fixture.target / ".unity/env"
+        unity_env.parent.mkdir()
+        unity_env.write_text('export UNITY_ENV_LOADS="${UNITY_ENV_LOADS:-}loaded"\n')
         changed_host = copy.deepcopy(host)
         changed_host["applications"][tern_index]["appPath"] = str(tern_bundle)
         targets = [str(fixture.target / name) for name in (".zshenv", ".zshrc")]
@@ -248,7 +251,7 @@ def assert_portable(fixture, facts):
                         "-o",
                         "no_global_rcs",
                         *flags,
-                        'command -v tern; command -v omp; command -v local-tool-probe; print -r -- "$path[1]"; print -r -- "$UNPAYWALL_EMAIL"',
+                        'command -v tern; command -v omp; command -v local-tool-probe; print -r -- "$path[1]"; print -r -- "$UNPAYWALL_EMAIL"; print -r -- "$UNITY_ENV_LOADS"',
                     ],
                     stdin=subprocess.DEVNULL,
                     capture_output=True,
@@ -264,11 +267,12 @@ def assert_portable(fixture, facts):
                         str(local_tool),
                         str(omp.parent),
                         facts["portable"]["research"]["unpaywallEmail"],
+                        "loaded",
                     ],
-                    f"Tern OMP, CLI, local tools or the Unpaywall contact lost in zsh {' '.join(flags)}",
+                    f"Tern OMP, CLI, local tools, Unpaywall or Unity environment incorrect in zsh {' '.join(flags)}",
                 )
         finally:
-            for executable in (omp, local_tool, stale_omp):
+            for executable in (omp, local_tool, stale_omp, unity_env):
                 executable.unlink()
             fixture.run("apply", "--exclude=scripts", *targets)
 
