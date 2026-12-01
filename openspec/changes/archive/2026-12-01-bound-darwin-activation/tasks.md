@@ -5,4 +5,4 @@
 
 ## 2. Live acceptance
 
-- [ ] 2.1 Merge after CI passes. Run `darwin-switch` on the Mac and verify it exits successfully, `/run/current-system` changes and both managed shell files are clean.
+- [x] 2.1 Merge after CI passes. Run `darwin-switch` on the Mac and verify it exits successfully, `/run/current-system` changes and both managed shell files are clean.
