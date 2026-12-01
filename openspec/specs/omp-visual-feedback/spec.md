@@ -6,7 +6,7 @@ Provide browser-based visual feedback on documents and assistant responses in a 
 
 ### Requirement: Unmodified vendor package delivery
 
-Each host SHALL use unmodified vendor Plannotator through its declared platform owner, without a local lease patch or separate package recipe. Application advancement SHALL require an explicit reviewed platform source/release change and verification of the command-line tool. Delivery SHALL not require an upstream contribution, custom CI caching or a cross-host Nix package. Version provenance SHALL be recorded independently for both native installations.
+Each host SHALL use unmodified vendor Plannotator through its declared platform owner, with recorded native provenance and no local lease patch or separate package recipe. The application SHALL advance through the coordinated Plannotator release pull request. Delivery SHALL NOT require an upstream contribution, custom CI caching or a cross-host Nix package.
 
 #### Scenario: Select the vendor package
 
@@ -16,19 +16,19 @@ Each host SHALL use unmodified vendor Plannotator through its declared platform 
 
 #### Scenario: Update the selected package
 
-- **WHEN** an explicit Plannotator update changes the Mac source revision or Windows release selection
-- **THEN** review verifies that the command-line tool annotates a document on affected hosts
+- **WHEN** automation opens a pull request for a newer Plannotator release
+- **THEN** review checks both native executable selections and their matching extension pin together
 - **AND** routine complete flake lock updates cannot advance the declared Mac application source
 
 ### Requirement: Official OMP plugin delivery
 
-Both hosts SHALL annotate through Plannotator's own OMP plugin, `@plannotator/pi-extension`, installed at a reviewed exact version with OMP's user plugin manager by the documented command. Advancing its version SHALL be an explicit reviewed change. The personal plugin SHALL register no annotation commands that could shadow it.
+Both hosts SHALL use Plannotator's `@plannotator/pi-extension` at the exact reviewed version in the coordinated release pull request. OMP's user plugin manager SHALL install it using the documented command. The personal plugin SHALL register no annotation commands that shadow it.
 
 #### Scenario: Annotate in a fresh session
 
-- **WHEN** the user starts OMP after installing the documented plugin version
-- **THEN** `/plannotator-annotate` and `/plannotator-last` come from Plannotator's plugin
-- **AND** reviews opened by them or by the plugin's agent tool return their feedback to the session
+- **WHEN** the merged release and its documented extension have been installed and a fresh OMP session starts on either host
+- **THEN** `/plannotator-annotate` opens a document and `/plannotator-last` opens the last response through Plannotator's plugin
+- **AND** these commands and the plugin's agent tool return feedback to the session
 
 ### Requirement: Plannotator sharing is off
 
