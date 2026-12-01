@@ -2,44 +2,53 @@
 
 ## Purpose
 
-Keep Plannotator advancement explicit through a commit-pinned vendor input without weakening workstation release checks.
+Advance Plannotator's Mac, Windows and OMP extension pins together without weakening native release checks.
 
 ## Requirements
 
-### Requirement: On-demand application advancement
-
-Routine dependency automation SHALL NOT advance the selected Plannotator source revision or application version. An explicit Plannotator update SHALL review and change its declared source selection. Other tools SHALL retain their existing update ownership. Build-dependency or vendor recipe changes MAY rebuild the same application version.
-
-#### Scenario: Routine complete lock update
-
-- **WHEN** the central updater runs its complete flake lock update
-- **THEN** the selected Plannotator source revision and application version remain unchanged
-- **AND** other eligible inputs can advance without another scheduler or updater exception
-
-#### Scenario: Explicit Plannotator update
-
-- **WHEN** an operator requests a Plannotator update
-- **THEN** its source selection changes through a reviewed repository change
-- **AND** vendor package review and applicable both-platform behavior verification remain required
-
 ### Requirement: Shared unmodified vendor package
 
-Both supported hosts SHALL use unmodified vendor Plannotator with explicit platform provenance: the Mac's commit-pinned vendor Nix package and native Windows' reviewed official release owned by make-korolev-windows-native. They SHALL not append a downstream lease patch or maintain a second package recipe. An identical Nix package source/version on Windows SHALL not be required.
+Both hosts SHALL use unmodified vendor Plannotator with explicit native provenance. The Mac SHALL use a commit-pinned vendor Nix package with its own transitive inputs. Windows SHALL use the official native release. Both SHALL select the same release version without sharing a Nix package or requiring a downstream recipe or patch.
 
 #### Scenario: Evaluate the final host compositions
 
 - **WHEN** each host resolves its annotation executable
-- **THEN** the Mac selects its unmodified plannotator-packages output and Windows its accepted official native release
-- **AND** each selection's source/release/version is recorded
+- **THEN** the Mac selects its unmodified `plannotator-packages` output and Windows its accepted official native release
+- **AND** both selections resolve to the release version in the coordinated pull request
 - **AND** other tool selections remain unchanged
 
 ### Requirement: Verified Plannotator advancement
 
-Explicit platform source/release selection SHALL preserve required native gates. Maintenance SHALL introduce no custom CI caching, automatic activation, mutable source checkout or Linux fallback. Windows SHALL retain its existing explicit official installer rather than gain another installer. Documentation SHALL distinguish pins from guaranteed build reuse.
+Plannotator updates SHALL preserve both hosts' native gates. Maintenance SHALL NOT introduce automatic activation, custom CI caching, a mutable source checkout, a second Windows installer or a Linux fallback. Documentation SHALL explain how to apply the reviewed selections, verify both commands after merge and distinguish pins from guaranteed build reuse.
 
 #### Scenario: Verify the final stock selection
 
-- **WHEN** maintenance is submitted for acceptance
-- **THEN** evidence verifies the updater behavior and both native vendor selections
-- **AND** ordered native checks and Mac build-plan/system-build gates pass where applicable
-- **AND** a Plannotator update is checked in a fresh OMP session with `/plannotator-annotate` and `/plannotator-last`
+- **WHEN** a coordinated Plannotator pull request is reviewed
+- **THEN** evidence shows that all three pins select one release and the native selections retain their provenance
+- **AND** the applicable native checks and Mac build plan and system build gates pass
+
+#### Scenario: Verify the merged release
+
+- **WHEN** the coordinated update merges and its pinned CLI and extension are installed on both hosts
+- **THEN** `/plannotator-annotate` and `/plannotator-last` pass in a fresh OMP session on each host
+
+### Requirement: Coordinated application advancement
+
+Automation SHALL open one review-only pull request that advances the Mac Plannotator input and lock, Windows installer pin and OMP extension pin to the same stable release. It SHALL wait at least three days after the official release and matching extension publication and for a Mac vendor revision with that version. Ordinary Nix lock updates SHALL NOT advance the selected Plannotator source or application version.
+
+#### Scenario: An eligible release is available
+
+- **WHEN** a newer stable release and its extension have aged and a matching Mac vendor revision and official Windows asset exist
+- **THEN** a single pull request changes the Mac input and its lock, the Windows installer and the OMP extension together
+- **AND** the updater neither merges the pull request nor installs the release
+
+#### Scenario: A release is too new or incomplete
+
+- **WHEN** the age limit has not elapsed or a matching pin cannot be resolved
+- **THEN** the updater does not open a partial pull request or move any of the pins
+
+#### Scenario: Routine complete lock update
+
+- **WHEN** the central updater runs the routine complete lock update
+- **THEN** Plannotator's selected source and version remain unchanged while other eligible inputs can advance
+- **AND** build dependencies or a vendor recipe may rebuild the same application version
