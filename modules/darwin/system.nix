@@ -47,7 +47,16 @@ in
   # GUI apps do not inherit the interactive zsh profile. Persist Nix discovery
   # for user launchd domains across reboots; repository hooks keep pinned tools.
   system.activationScripts.postActivation.text = ''
-    /bin/launchctl config user path '/usr/bin:/bin:/usr/sbin:/sbin:/nix/var/nix/profiles/default/bin'
+    launchdUserPath='/usr/bin:/bin:/usr/sbin:/sbin:/nix/var/nix/profiles/default/bin'
+    if ! savedLaunchdUserPath=$(/usr/libexec/PlistBuddy -c 'Print :PathEnvironmentVariable' \
+      /private/var/db/com.apple.xpc.launchd/config/user.plist 2>/dev/null) ||
+      [ "$savedLaunchdUserPath" != "$launchdUserPath" ]; then
+      ${pkgs.coreutils}/bin/timeout --kill-after=1s 30s /bin/launchctl config user path "$launchdUserPath" || {
+        status=$?
+        printf 'Could not save the launchd user PATH (launchctl or timeout exited with status %s).\n' "$status" >&2
+        exit "$status"
+      }
+    fi
   '';
 
   # Use Touch ID for sudo, including `sudo darwin-rebuild switch`; nix-darwin
