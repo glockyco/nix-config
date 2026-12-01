@@ -218,6 +218,30 @@ Configured Marketplaces:
         Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 1
         $script:messages | Should -Contain 'Plugin booking@glockyco-booking upgrade exited 1'
         ($script:commands -join "`n") | Should -BeExactly ($script:expectedCommands -join "`n")
+        Should -Invoke Start-Sleep -Times 0 -Exactly
+    }
+
+    It 'retries a temporary upgrade EPERM without repeating the marketplace refresh' {
+        $upgrade = 'omp plugin upgrade --scope user booking@glockyco-booking'
+        $script:results[$upgrade] = [Collections.Queue]::new(@(@{ Code = 1; Stdout = ''; Stderr = 'EPERM: rename failed' }))
+        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 0
+        Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 15 }
+        $expected = $script:expectedCommands | ForEach-Object { if ($_ -ceq $upgrade) { @($upgrade) * 2 } else { $_ } }
+        ($script:commands -join "`n") | Should -BeExactly ($expected -join "`n")
+        $script:messages | Should -Contain 'Plugin booking@glockyco-booking upgrade exited 1'
+        $script:messages[-1] | Should -BeExactly 'Personal plugin update succeeded'
+    }
+
+    It 'stops after four locked upgrade attempts and continues with later plugins' {
+        $upgrade = 'omp plugin upgrade --scope user booking@glockyco-booking'
+        $script:results[$upgrade] = [Collections.Queue]::new(@(@{ Code = 1; Stdout = 'EPERM: rename failed'; Stderr = '' }) * 4)
+        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 1
+        Should -Invoke Start-Sleep -Times 3 -Exactly
+        Should -Invoke Start-Sleep -Times 3 -Exactly -ParameterFilter { $Seconds -eq 15 }
+        $expected = $script:expectedCommands | ForEach-Object { if ($_ -ceq $upgrade) { @($upgrade) * 4 } else { $_ } }
+        ($script:commands -join "`n") | Should -BeExactly ($expected -join "`n")
+        $script:messages | Should -Contain 'Plugin booking@glockyco-booking upgrade attempt 4'
+        $script:messages[-1] | Should -BeExactly 'Personal plugin update failed for one or more plugins'
     }
 
     It 'skips a timed-out refresh without retrying and continues' {

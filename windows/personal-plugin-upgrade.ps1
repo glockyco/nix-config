@@ -67,6 +67,18 @@ function Read-PluginMarketplaces {
     return $marketplaces
 }
 
+function Invoke-PluginUpdateWithRetry {
+    param([string] $Operation, [string[]] $Arguments)
+    for ($attempt = 1; $attempt -le 4; $attempt++) {
+        Write-PluginUpdateLog "$Operation attempt $attempt"
+        $result = Invoke-PluginUpdateCommand -Command omp -Arguments $Arguments
+        if ($result.Code -eq 0) { return $result }
+        Write-PluginUpdateLog "$Operation exited $($result.Code)"
+        if ($attempt -eq 4 -or ($result.Stdout + "`n" + $result.Stderr) -notmatch '\bEPERM\b') { return $result }
+        Start-Sleep -Seconds 15
+    }
+}
+
 function Invoke-PersonalPluginUpdate {
     param([string] $Directory)
     try {
@@ -96,23 +108,15 @@ function Invoke-PersonalPluginUpdate {
         $failed = $missing.Count -ne 0
         foreach ($entry in $plugins) {
             if ($missing.ContainsKey($entry.marketplace)) { continue }
-            for ($attempt = 1; $attempt -le 4; $attempt++) {
-                Write-PluginUpdateLog "Marketplace $($entry.marketplace) refresh attempt $attempt"
-                $result = Invoke-PluginUpdateCommand -Command omp -Arguments @('plugin', 'marketplace', 'update', $entry.marketplace)
-                if ($result.Code -eq 0) { break }
-                Write-PluginUpdateLog "Marketplace $($entry.marketplace) refresh exited $($result.Code)"
-                if ($attempt -eq 4 -or ($result.Stdout + "`n" + $result.Stderr) -notmatch '\bEPERM\b') { break }
-                Start-Sleep -Seconds 15
-            }
+            $result = Invoke-PluginUpdateWithRetry -Operation "Marketplace $($entry.marketplace) refresh" `
+                -Arguments @('plugin', 'marketplace', 'update', $entry.marketplace)
             if ($result.Code -ne 0) {
                 $failed = $true
                 continue
             }
-            $result = Invoke-PluginUpdateCommand -Command omp -Arguments @('plugin', 'upgrade', '--scope', 'user', $entry.plugin)
-            if ($result.Code -ne 0) {
-                Write-PluginUpdateLog "Plugin $($entry.plugin) upgrade exited $($result.Code)"
-                $failed = $true
-            }
+            $result = Invoke-PluginUpdateWithRetry -Operation "Plugin $($entry.plugin) upgrade" `
+                -Arguments @('plugin', 'upgrade', '--scope', 'user', $entry.plugin)
+            if ($result.Code -ne 0) { $failed = $true }
         }
         if ($failed) {
             Write-PluginUpdateLog 'Personal plugin update failed for one or more plugins'
