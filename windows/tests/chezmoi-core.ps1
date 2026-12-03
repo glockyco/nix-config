@@ -109,7 +109,7 @@ try {
   $managed = @(((Invoke-CoreChezmoi @('managed', '--path-style=relative')) -split "`r?`n") | ForEach-Object { $_.Replace('\', '/') })
   foreach ($forbidden in @('.ssh/builder-known-hosts', '.zshenv', '.zshrc')) { Assert-Core ($forbidden -notin $managed) "Windows unexpectedly manages $forbidden" }
   $credentials = @($managed | Where-Object { $_ -like '.config/credentials/*' })
-  Assert-Core (($credentials -join ',') -ceq '.config/credentials/fastmail-token') 'Korolev must manage exactly the Fastmail token among the credentials'
+  Assert-Core (($credentials -join ',') -ceq '.config/credentials/fastmail-draft-token,.config/credentials/fastmail-token') 'Korolev must manage exactly the Fastmail tokens among the credentials'
   Assert-Core (-not (@($managed | Where-Object { $_ -notlike '.config/credentials*' -and $_ -match 'credentials|hosts\.yml|\.omp|Library/' }).Count)) 'native source must not manage Mac secrets or authentication/runtime state'
   $renderedPlugins = Get-Content -LiteralPath (Join-Path $target $pluginManifest) -Raw | ConvertFrom-Json -NoEnumerate
   Assert-Core ($pluginManifest -in $managed -and $renderedPlugins.Count -eq $facts.omp.plugins.Count) 'Windows must manage the complete OMP plugin manifest'

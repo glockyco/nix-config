@@ -27,10 +27,10 @@ runCommand "check-secret-encryption"
     age-keygen -o "$TMPDIR/windows-identity" 2>/dev/null
     windows_recipient="$(age-keygen -y "$TMPDIR/windows-identity")"
     printf 'synthetic credential\n' > "$TMPDIR/plaintext"
-    for name in fastmail-token cloudflare-dns-token cloudflare-workers-token; do
+    for name in fastmail-token fastmail-draft-token cloudflare-dns-token cloudflare-workers-token; do
       extra=()
-      # Windows hosts receive only the Fastmail token.
-      if [ "$name" = fastmail-token ]; then extra=(-r "$windows_recipient"); fi
+      # Windows hosts receive only the Fastmail tokens.
+      case "$name" in fastmail-*) extra=(-r "$windows_recipient") ;; esac
       age -r "$recipient" "''${extra[@]}" -o "source/home/dot_config/private_credentials/encrypted_private_$name.age" "$TMPDIR/plaintext"
     done
     age -d -i "$TMPDIR/windows-identity" source/home/dot_config/private_credentials/encrypted_private_fastmail-token.age \
@@ -62,7 +62,7 @@ runCommand "check-secret-encryption"
     age_path="$PATH"
     export PATH="$TMPDIR/failing-age:$PATH"
     chezmoi --config "$TMPDIR/age.toml" --no-tty apply
-    for name in fastmail-token cloudflare-dns-token cloudflare-workers-token; do
+    for name in fastmail-token fastmail-draft-token cloudflare-dns-token cloudflare-workers-token; do
       cmp "$TMPDIR/plaintext" "$HOME/.config/credentials/$name"
       test "$(stat -c %a "$HOME/.config/credentials/$name" 2>/dev/null || stat -f %Lp "$HOME/.config/credentials/$name")" = 600
     done

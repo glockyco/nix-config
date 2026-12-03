@@ -1,4 +1,8 @@
 {
+  "fastmailAddresses": [
+    "johann@glockyco.com",
+    "contact@glockyco.com"
+  ],
   "serviceAddresses": [
     "wowmuch1@gmail.com",
     "*.*[0-9]@fastmail.*"

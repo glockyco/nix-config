@@ -688,7 +688,7 @@ def main():
                 ".config/credentials/**" in lines(checked),
                 "production ciphertext not excluded in checkMode",
             )
-        # Korolev holds its own identity and receives only the Fastmail token.
+        # Korolev holds its own identity and receives only the Fastmail tokens.
         overrides = {
             "chezmoi": fixture.overrides["chezmoi"] | {"os": "windows"},
             "checkMode": False,
@@ -711,8 +711,12 @@ def main():
             if path.startswith(".config/credentials/")
         ]
         require(
-            credentials == [".config/credentials/fastmail-token"],
-            f"Windows manages credentials other than the Fastmail token: {credentials}",
+            credentials
+            == [
+                ".config/credentials/fastmail-draft-token",
+                ".config/credentials/fastmail-token",
+            ],
+            f"Windows manages credentials other than the Fastmail tokens: {credentials}",
         )
         # Only Windows receives the PowerShell profile and the shell files it reads.
         for path in (
