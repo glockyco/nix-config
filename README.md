@@ -145,7 +145,7 @@ The workstation package declarations install the official Bitwarden CLI. The [pe
 
 Chezmoi's built-in age decrypts the [encrypted sources](home/dot_config/private_credentials/) with `~/.config/sops/age/keys.txt`. [credentials.toml](home/.chezmoidata/credentials.toml) lists the recipients and the credentials, which land in `~/.config/credentials/` with mode 0600. The plaintext persists across reboots, so keep the disk and local backups encrypted. Never commit, print or export an identity or the decrypted values. There is no offline recovery recipient yet.
 
-The Mac receives every credential. A Windows host listed under `credentials.windows` holds an identity of its own, generated there with `age-keygen`, and receives only the credentials named there. That puts the read-only Fastmail token on Korolev, SCCH's managed computer, so agents there can read private mail. Revoking the token in Fastmail ends that access. To enroll a credential for Windows, re-encrypt it on the Mac to both recipients. Other Windows hosts skip these sources.
+The Mac receives every credential. A Windows host listed under `credentials.windows` holds an identity of its own, generated there with `age-keygen`, and receives only the credentials named there. That puts the two Fastmail tokens on Korolev, SCCH's managed computer, so agents there can read private mail and save drafts of it. The draft token may write mail but has no permission to send it. Revoking a token in Fastmail ends its access. To enroll a credential for Windows, re-encrypt it on the Mac to both recipients. Other Windows hosts skip these sources.
 
 To preview a change without decrypting credentials, run `chezmoi --override-data '{"checkMode":true}' diff`. Never use that override for a real apply.
 
