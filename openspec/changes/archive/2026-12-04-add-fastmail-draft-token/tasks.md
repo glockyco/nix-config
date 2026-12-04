@@ -12,7 +12,7 @@
 ## 3. Verification
 
 - [x] 3.1 Run `chezmoi apply` on Korolev from the branch and confirm `~/.config/credentials/fastmail-draft-token` exists with private permissions and the mail config carries the addresses, and run the native Windows chezmoi check
-- [ ] 3.2 After merge, run `chezmoi apply` on the Mac and confirm the same file
+- [x] 3.2 After merge, run `chezmoi apply` on the Mac and confirm the same file
 
 ## Workflow follow-up
 
