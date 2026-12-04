@@ -11,6 +11,9 @@ Host {{ $name }}-batch
 {{ range $key, $value := $.ssh.batch }}{{ if not (and $windows (hasPrefix "Control" $key)) }}    {{ $key }} {{ $value }}
 {{ end }}{{ end }}
 Host {{ $name }} {{ $name }}-batch
+{{- if eq $name "korolev" }}
+    # Off the office network and the FortiClient VPN, sshd resets each connection right after authentication. Ask to connect the VPN, see docs/operations/korolev-remote-access.md in nix-darwin.
+{{- end }}
     HostName {{ $endpoint.hostName }}{{ if $windows }}.{{ $.ssh.tailnetDnsDomain }}{{ end }}
     User {{ $endpoint.user }}
     StrictHostKeyChecking yes
