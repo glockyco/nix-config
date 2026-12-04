@@ -26,6 +26,7 @@ function Invoke-PluginUpdateCommand {
         $process.StartInfo.Environment['GIT_TERMINAL_PROMPT'] = '0'
         $process.StartInfo.Environment['GIT_SSH_COMMAND'] = 'ssh -o BatchMode=yes'
         $process.StartInfo.Environment['GCM_INTERACTIVE'] = '0'
+        $process.StartInfo.Environment['FORCE_COLOR'] = '0'
         foreach ($argument in $Arguments) { $process.StartInfo.ArgumentList.Add($argument) }
         $timer = [Diagnostics.Stopwatch]::StartNew()
         $null = $process.Start()
@@ -67,6 +68,21 @@ function Read-PluginMarketplaces {
     return $marketplaces
 }
 
+function Read-PluginUpgradePreview {
+    $result = Invoke-PluginUpdateCommand -Command omp -Arguments @('plugin', 'upgrade', '--dry-run')
+    if ($result.Code -ne 0) { return $null }
+    $output = $result.Stdout.Trim()
+    $upgrades = @{}
+    if ($output -ceq '[dry-run] All marketplace plugins are up to date') { return $upgrades }
+
+    $row = '^\[dry-run\] Would upgrade ([a-zA-Z0-9.-]+@[a-zA-Z0-9.-]+) \((user|project)\): \S+ -> \S+$'
+    foreach ($line in ($output -split '\r?\n')) {
+        if ($line -cnotmatch $row) { return $null }
+        if ($Matches[2] -ceq 'user') { $upgrades[$Matches[1]] = $true }
+    }
+    return $upgrades
+}
+
 function Invoke-PluginUpdateWithRetry {
     param([string] $Operation, [string[]] $Arguments)
     for ($attempt = 1; $attempt -le 4; $attempt++) {
@@ -92,31 +108,47 @@ function Invoke-PersonalPluginUpdate {
             if ($result.Code -ne 0) { Write-PluginUpdateLog "Git cannot read ${url}: run gh auth login -h github.com --web" }
         }
         $marketplaces = Read-PluginMarketplaces
-        if ($null -eq $marketplaces) { Write-PluginUpdateLog 'Cannot read omp plugin marketplace list' }
-        $missing = @{}
-        if ($null -ne $marketplaces) {
-            foreach ($entry in $plugins) {
-                $name = $entry.marketplace
-                if (-not $marketplaces.ContainsKey($name)) {
-                    Write-PluginUpdateLog "Marketplace $name is not registered: run omp plugin marketplace add $($entry.source)"
-                    $missing[$name] = $true
-                } elseif ($marketplaces[$name] -cne $entry.source) {
-                    Write-PluginUpdateLog "Marketplace $name is registered as $($marketplaces[$name]), declared $($entry.source): run omp plugin marketplace remove $name && omp plugin marketplace add $($entry.source)"
-                }
-            }
+        if ($null -eq $marketplaces) {
+            Write-PluginUpdateLog 'Cannot read omp plugin marketplace list'
+            return 1
         }
-        $failed = $missing.Count -ne 0
+
+        $failed = $false
+        $refreshed = [Collections.Generic.List[string]]::new()
         foreach ($entry in $plugins) {
-            if ($missing.ContainsKey($entry.marketplace)) { continue }
-            $result = Invoke-PluginUpdateWithRetry -Operation "Marketplace $($entry.marketplace) refresh" `
-                -Arguments @('plugin', 'marketplace', 'update', $entry.marketplace)
+            $name = $entry.marketplace
+            if (-not $marketplaces.ContainsKey($name)) {
+                Write-PluginUpdateLog "Marketplace $name is not registered: run omp plugin marketplace add $($entry.source)"
+                $failed = $true
+                continue
+            }
+            if ($marketplaces[$name] -cne $entry.source) {
+                Write-PluginUpdateLog "Marketplace $name is registered as $($marketplaces[$name]), declared $($entry.source): run omp plugin marketplace remove $name && omp plugin marketplace add $($entry.source)"
+                $failed = $true
+                continue
+            }
+            $result = Invoke-PluginUpdateWithRetry -Operation "Marketplace $name refresh" `
+                -Arguments @('plugin', 'marketplace', 'update', $name)
             if ($result.Code -ne 0) {
                 $failed = $true
                 continue
             }
-            $result = Invoke-PluginUpdateWithRetry -Operation "Plugin $($entry.plugin) upgrade" `
-                -Arguments @('plugin', 'upgrade', '--scope', 'user', $entry.plugin)
-            if ($result.Code -ne 0) { $failed = $true }
+            $refreshed.Add($entry.plugin)
+        }
+
+        if ($refreshed.Count -gt 0) {
+            # A named upgrade force-reinstalls. Only target user upgrades from OMP's preview.
+            $upgrades = Read-PluginUpgradePreview
+            if ($null -eq $upgrades) {
+                Write-PluginUpdateLog 'Cannot read omp plugin upgrade --dry-run'
+                return 1
+            }
+            foreach ($plugin in $refreshed) {
+                if (-not $upgrades.ContainsKey($plugin)) { continue }
+                $result = Invoke-PluginUpdateWithRetry -Operation "Plugin $plugin upgrade" `
+                    -Arguments @('plugin', 'upgrade', '--scope', 'user', $plugin)
+                if ($result.Code -ne 0) { $failed = $true }
+            }
         }
         if ($failed) {
             Write-PluginUpdateLog 'Personal plugin update failed for one or more plugins'
