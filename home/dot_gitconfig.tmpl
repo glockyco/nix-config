@@ -12,6 +12,9 @@
     autoSetupRemote = true
 [core]
     autocrlf = input
+{{ if $windows -}}
+    longpaths = true
+{{ end -}}
     pager = delta
 [interactive]
     diffFilter = delta --color-only
