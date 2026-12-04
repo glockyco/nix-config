@@ -96,6 +96,13 @@ Configured Marketplaces:
   obsidian-skills  kepano/obsidian-skills
   glockyco-workbench  glockyco/obsidian-workbench
 '@
+        $script:previewCommand = 'omp plugin upgrade --dry-run'
+        $script:preview = @'
+[dry-run] Would upgrade personal@glockyco (user): 0.21.1 -> 0.21.2
+[dry-run] Would upgrade booking@glockyco-booking (user): 0.10.0 -> 0.10.1
+[dry-run] Would upgrade workbench@glockyco-workbench (user): 0.25.0 -> 0.25.1
+[dry-run] Would upgrade obsidian@obsidian-skills (user): 1.2.2 -> 1.2.3
+'@
         $script:expectedCommands = @(
             'git ls-remote --exit-code https://github.com/glockyco/omp-agent-setup HEAD'
             'git ls-remote --exit-code https://github.com/glockyco/omp-booking HEAD'
@@ -103,12 +110,13 @@ Configured Marketplaces:
             'git ls-remote --exit-code https://github.com/kepano/obsidian-skills HEAD'
             'omp plugin marketplace list'
             'omp plugin marketplace update glockyco'
-            'omp plugin upgrade --scope user personal@glockyco'
             'omp plugin marketplace update glockyco-booking'
-            'omp plugin upgrade --scope user booking@glockyco-booking'
             'omp plugin marketplace update glockyco-workbench'
-            'omp plugin upgrade --scope user workbench@glockyco-workbench'
             'omp plugin marketplace update obsidian-skills'
+            $script:previewCommand
+            'omp plugin upgrade --scope user personal@glockyco'
+            'omp plugin upgrade --scope user booking@glockyco-booking'
+            'omp plugin upgrade --scope user workbench@glockyco-workbench'
             'omp plugin upgrade --scope user obsidian@obsidian-skills'
         )
         @'
@@ -136,15 +144,50 @@ Configured Marketplaces:
             if ($call -ceq 'omp plugin marketplace list') {
                 return @{ Code = 0; Stdout = $script:listing; Stderr = '' }
             }
+            if ($call -ceq $script:previewCommand) {
+                return @{ Code = 0; Stdout = $script:preview; Stderr = '' }
+            }
             return @{ Code = 0; Stdout = 'already up to date'; Stderr = '' }
         }
     }
     AfterEach { $env:PATH = $script:originalPath }
 
-    It 'checks sources and refreshes and upgrades all four plugins in declaration order' {
+    It 'refreshes the declared marketplaces before previewing their eligible upgrades' {
         Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 0
         ($script:commands -join "`n") | Should -BeExactly ($script:expectedCommands -join "`n")
         $script:messages[-1] | Should -BeExactly 'Personal plugin update succeeded'
+    }
+
+    It 'does not reinstall when OMP reports no updates' {
+        $script:results[$script:previewCommand] = [Collections.Queue]::new(@(
+            @{ Code = 0; Stdout = '[dry-run] All marketplace plugins are up to date'; Stderr = '' }
+        ))
+        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 0
+        ($script:commands -join "`n") | Should -BeExactly (($script:expectedCommands | Where-Object { $_ -notlike '*upgrade --scope*' }) -join "`n")
+    }
+
+    It 'ignores project-scope and undeclared updates while applying a declared user update' {
+        $preview = @'
+[dry-run] Would upgrade personal@glockyco (project): 0.21.1 -> 0.21.2
+[dry-run] Would upgrade other@glockyco (user): 1.0.0 -> 1.1.0
+[dry-run] Would upgrade booking@glockyco-booking (user): 0.10.0 -> 0.10.1
+'@
+        $script:results[$script:previewCommand] = [Collections.Queue]::new(@(@{ Code = 0; Stdout = $preview; Stderr = '' }))
+        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 0
+        ($script:commands | Where-Object { $_ -like '*upgrade --scope*' }) | Should -BeExactly 'omp plugin upgrade --scope user booking@glockyco-booking'
+    }
+
+    It 'does not act on a failed or partially unreadable preview' -TestCases @(
+        @{ Code = 1; Extra = '' }
+        @{ Code = 0; Extra = "`nunrecognized output" }
+    ) {
+        param($Code, $Extra)
+        $script:results[$script:previewCommand] = [Collections.Queue]::new(@(
+            @{ Code = $Code; Stdout = $script:preview + $Extra; Stderr = '' }
+        ))
+        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 1
+        $script:commands | Should -Not -Contain 'omp plugin upgrade --scope user personal@glockyco'
+        $script:messages | Should -Contain 'Cannot read omp plugin upgrade --dry-run'
     }
 
     It 'skips only the upgrade of the marketplace whose refresh fails' {
@@ -160,9 +203,8 @@ Configured Marketplaces:
         $script:results[$refresh] = [Collections.Queue]::new(@(@{ Code = 1; Stdout = ''; Stderr = 'EPERM: handle held' }))
         Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 0
         Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Seconds -eq 15 }
-        $script:commands[7] | Should -BeExactly $refresh
-        $script:commands[8] | Should -BeExactly $refresh
-        $script:commands[9] | Should -BeExactly 'omp plugin upgrade --scope user booking@glockyco-booking'
+        $expected = $script:expectedCommands | ForEach-Object { if ($_ -ceq $refresh) { @($refresh) * 2 } else { $_ } }
+        ($script:commands -join "`n") | Should -BeExactly ($expected -join "`n")
     }
 
     It 'stops after four locked marketplace attempts and continues with other plugins' {
@@ -182,12 +224,12 @@ Configured Marketplaces:
         ($script:commands -join "`n") | Should -BeExactly ($script:expectedCommands -join "`n")
     }
 
-    It 'reports an SSH-registered marketplace without changing it or skipping its upgrade' {
+    It 'fails a mismatched source without refreshing, upgrading or re-registering it' {
         $sshListing = $script:listing.Replace('glockyco/omp-booking', 'git@github.com:glockyco/omp-booking.git')
         $script:results['omp plugin marketplace list'] = [Collections.Queue]::new(@(@{ Code = 0; Stdout = $sshListing; Stderr = '' }))
-        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 0
+        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 1
         $script:messages | Should -Contain 'Marketplace glockyco-booking is registered as git@github.com:glockyco/omp-booking.git, declared glockyco/omp-booking: run omp plugin marketplace remove glockyco-booking && omp plugin marketplace add glockyco/omp-booking'
-        ($script:commands -join "`n") | Should -BeExactly ($script:expectedCommands -join "`n")
+        ($script:commands -join "`n") | Should -BeExactly (($script:expectedCommands | Where-Object { $_ -cnotmatch 'omp plugin .*glockyco-booking' }) -join "`n")
     }
 
     It 'fails a missing marketplace and skips its refresh and upgrade' {
@@ -206,11 +248,11 @@ Configured Marketplaces:
         ($script:commands -join "`n") | Should -BeExactly ($script:expectedCommands[0..4] -join "`n")
     }
 
-    It 'continues without source checks if the listing cannot be read' {
+    It 'fails without refreshing or upgrading if the marketplace listing cannot be read' {
         $script:results['omp plugin marketplace list'] = [Collections.Queue]::new(@(@{ Code = 0; Stdout = "Configured Marketplaces:`nunexpected data"; Stderr = '' }))
-        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 0
+        Invoke-PersonalPluginUpdate -Directory $TestDrive | Should -Be 1
         $script:messages | Should -Contain 'Cannot read omp plugin marketplace list'
-        ($script:commands -join "`n") | Should -BeExactly ($script:expectedCommands -join "`n")
+        ($script:commands -join "`n") | Should -BeExactly ($script:expectedCommands[0..4] -join "`n")
     }
 
     It 'reports a failed upgrade and continues' {

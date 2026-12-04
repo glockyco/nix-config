@@ -251,6 +251,29 @@
                       exit "''${REFRESH_RESULT:-0}"
                     fi
                     ;;
+                  'plugin upgrade --dry-run')
+                    case "''${PREVIEW_FORMAT:-}" in
+                      current)
+                        echo '[dry-run] All marketplace plugins are up to date'
+                        ;;
+                      mixed)
+                        printf '%s\n' \
+                          '[dry-run] Would upgrade personal@glockyco (project): 0.21.1 -> 0.21.2' \
+                          '[dry-run] Would upgrade other@glockyco (user): 1.0.0 -> 1.1.0' \
+                          '[dry-run] Would upgrade booking@glockyco-booking (user): 0.10.0 -> 0.10.1'
+                        ;;
+                      *)
+                        printf '%s\n' \
+                          '[dry-run] Would upgrade personal@glockyco (user): 0.21.1 -> 0.21.2' \
+                          '[dry-run] Would upgrade booking@glockyco-booking (user): 0.10.0 -> 0.10.1' \
+                          '[dry-run] Would upgrade workbench@glockyco-workbench (user): 0.25.0 -> 0.25.1' \
+                          '[dry-run] Would upgrade obsidian@obsidian-skills (user): 1.2.2 -> 1.2.3'
+                        if [[ "''${PREVIEW_FORMAT:-}" == invalid ]]; then
+                          echo 'Unrecognized upgrade preview'
+                        fi
+                        ;;
+                    esac
+                    ;;
                 esac
               '';
             in
@@ -275,17 +298,20 @@
               git ls-remote --exit-code https://github.com/kepano/obsidian-skills HEAD
               plugin marketplace list
               plugin marketplace update glockyco
-              plugin upgrade --scope user personal@glockyco
               plugin marketplace update glockyco-booking
-              plugin upgrade --scope user booking@glockyco-booking
               plugin marketplace update glockyco-workbench
-              plugin upgrade --scope user workbench@glockyco-workbench
               plugin marketplace update obsidian-skills
+              plugin upgrade --dry-run
+              plugin upgrade --scope user personal@glockyco
+              plugin upgrade --scope user booking@glockyco-booking
+              plugin upgrade --scope user workbench@glockyco-workbench
               plugin upgrade --scope user obsidian@obsidian-skills
               EOF
               grep -vxF 'plugin upgrade --scope user booking@glockyco-booking' "$TMPDIR/expected" > "$TMPDIR/skipped-upgrade"
               grep -vxF 'plugin marketplace update glockyco-booking' "$TMPDIR/skipped-upgrade" > "$TMPDIR/skipped-plugin"
               head -n 5 "$TMPDIR/expected" > "$TMPDIR/skipped-all"
+              grep -v '^plugin upgrade --scope' "$TMPDIR/expected" > "$TMPDIR/current"
+              { cat "$TMPDIR/current"; echo 'plugin upgrade --scope user booking@glockyco-booking'; } > "$TMPDIR/mixed"
 
               run_case() {
                 local expected_status="$1" expected_commands="$2" status=0
@@ -299,19 +325,23 @@
               }
 
               run_case 0 expected
+              run_case 0 current PREVIEW_FORMAT=current
+              run_case 0 mixed PREVIEW_FORMAT=mixed
+              run_case 1 current PREVIEW_FORMAT=invalid
+              grep -Fxq 'Cannot read omp plugin upgrade --dry-run' "$TMPDIR/run.log"
               run_case 1 skipped-upgrade REFRESH_RESULT=23
               grep -q 'Command failed (exit 23): .* plugin marketplace update glockyco-booking$' "$TMPDIR/run.log"
               run_case 1 skipped-upgrade REFRESH_RESULT=timeout
               grep -q 'Command timed out: .* plugin marketplace update glockyco-booking$' "$TMPDIR/run.log"
               run_case 0 expected FAILED_GIT_URL=https://github.com/glockyco/omp-booking
               grep -Fxq 'Git cannot read https://github.com/glockyco/omp-booking: run gh auth login -h github.com --web' "$TMPDIR/run.log"
-              run_case 0 expected BOOKING_SOURCE=git@github.com:glockyco/omp-booking.git
+              run_case 1 skipped-plugin BOOKING_SOURCE=git@github.com:glockyco/omp-booking.git
               grep -Fxq 'Marketplace glockyco-booking is registered as git@github.com:glockyco/omp-booking.git, declared glockyco/omp-booking: run omp plugin marketplace remove glockyco-booking && omp plugin marketplace add glockyco/omp-booking' "$TMPDIR/run.log"
               run_case 1 skipped-plugin LIST_FORMAT=missing
               grep -Fxq 'Marketplace glockyco-booking is not registered: run omp plugin marketplace add glockyco/omp-booking' "$TMPDIR/run.log"
               run_case 1 skipped-all LIST_FORMAT=empty
               grep -Fxq 'Marketplace glockyco-booking is not registered: run omp plugin marketplace add glockyco/omp-booking' "$TMPDIR/run.log"
-              run_case 0 expected LIST_FORMAT=invalid
+              run_case 1 skipped-all LIST_FORMAT=invalid
               grep -Fxq 'Cannot read omp plugin marketplace list' "$TMPDIR/run.log"
               touch "$out"
             '';
