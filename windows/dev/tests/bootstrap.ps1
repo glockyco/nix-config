@@ -56,9 +56,8 @@ function Invoke-NativeProcess {
     param([string]$Command, [string[]]$Arguments)
     $script:ProcessCount++
     if ($Command -eq 'git') {
-        $relative = $Arguments[-1]
-        $output = if ($relative -eq 'hooks/pre-commit') { '.git/hooks/pre-commit' } else { '.git/native-dev' }
-        return [PSCustomObject]@{ ExitCode = 0; Output = $output }
+        $output = @(& git @Arguments 2>&1)
+        return [PSCustomObject]@{ ExitCode = $LASTEXITCODE; Output = ($output -join "`n").Trim() }
     }
     if ($script:ProcessFault -eq 'exit') { return [PSCustomObject]@{ ExitCode = 23; Output = 'fixture native failure' } }
     if ($script:ProcessFault -eq 'version') { return [PSCustomObject]@{ ExitCode = 0; Output = '0.0.0' } }
@@ -109,6 +108,11 @@ try {
     [IO.File]::WriteAllText($script:NativeLockPath, ($script:FixtureLock | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding($false)))
     $checkout = Join-Path $temp 'checkout with spaces'
     $null = New-Item -ItemType Directory -Path $checkout
+    & git -C $checkout init --quiet --template=
+    Assert-BootstrapFixture ($LASTEXITCODE -eq 0) 'could not initialize the Git fixture'
+    $sharedHooks = Join-Path $checkout '.git/hooks'
+    & git -C $checkout config core.hooksPath $sharedHooks
+    Assert-BootstrapFixture ($LASTEXITCODE -eq 0) 'could not set the fixture hook path'
     $root = Get-NativeToolsRoot -RepositoryRoot $checkout
     Invoke-NativeBootstrap -RepositoryRoot $checkout | Out-Null
     Assert-BootstrapFixture -Condition (Test-Path -LiteralPath (Join-Path $root 'tools.json')) -Message 'normal bootstrap did not install manifest'
@@ -226,7 +230,33 @@ try {
     $downloads = $script:DownloadCount
     Assert-BootstrapFailure 'unrelated hook refusal' { Invoke-NativeBootstrap -RepositoryRoot $checkout } 'Refusing to replace unrelated'
     Assert-BootstrapFixture -Condition ([IO.File]::ReadAllText($hook) -ceq $unrelated -and $script:DownloadCount -eq $downloads) -Message 'unrelated hook changed or refusal happened after downloads'
-    Write-Output 'Native bootstrap fixtures passed (no real downloads, installs, hook execution or workstation changes).'
+
+    # Create a pair of disposable checkouts of the fixture without running the unrelated hook.
+    & git -C $checkout -c "core.hooksPath=$temp/no hooks" -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet --allow-empty -m fixture
+    Assert-BootstrapFixture ($LASTEXITCODE -eq 0) 'could not create fixture history'
+    $linked = Join-Path $temp 'linked checkout'
+    $sibling = Join-Path $temp 'sibling checkout'
+    foreach ($path in @($linked, $sibling)) {
+        & git -C $checkout worktree add --quiet --detach $path HEAD
+        Assert-BootstrapFixture ($LASTEXITCODE -eq 0) 'could not create a linked Git fixture'
+    }
+    Invoke-NativeBootstrap -RepositoryRoot $linked -ToolsRoot $root | Out-Null
+    Invoke-NativeBootstrap -RepositoryRoot $linked -ToolsRoot $root | Out-Null
+    $linkedHook = & git -C $linked rev-parse --path-format=absolute --git-path hooks/pre-commit
+    $sharedConfig = & git -C $checkout config --local --get core.hooksPath
+    $siblingConfig = & git -C $sibling config --get core.hooksPath
+    Assert-BootstrapFixture ($sharedConfig -ceq $sharedHooks -and $siblingConfig -ceq $sharedConfig -and [IO.File]::ReadAllText($hook) -ceq $unrelated) 'linked bootstrap changed the shared hook or hook selection in another checkout'
+    # Git must actually execute the isolated launcher, not merely report a config value.
+    $linkedDev = Join-Path $linked 'windows/dev'
+    $null = New-Item -ItemType Directory -Path $linkedDev -Force
+    [IO.File]::WriteAllText((Join-Path $linkedDev 'tools.ps1'), 'param($HookName, $RepositoryRoot); if ($HookName -ne "pre-commit") { exit 1 }; Set-Content -LiteralPath (Join-Path $RepositoryRoot "native-hook-ran") -Value called')
+    & git -C $linked -c user.name=Fixture -c user.email=fixture@example.invalid commit --quiet --allow-empty -m linked
+    Assert-BootstrapFixture ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath (Join-Path $linked 'native-hook-ran'))) 'Git did not dispatch to the native launcher in the linked checkout'
+    [IO.File]::WriteAllText($linkedHook, $unrelated)
+    Assert-BootstrapFailure 'linked hook ownership' { Invoke-NativeBootstrap -RepositoryRoot $linked -ToolsRoot $root } 'Refusing to replace unrelated'
+    Assert-BootstrapFixture ([IO.File]::ReadAllText($linkedHook) -ceq $unrelated) 'linked bootstrap replaced an unrelated local launcher'
+    Write-Output 'PASS linked native bootstrap, re-entry, hook execution and ownership isolation'
+    Write-Output 'Native bootstrap fixtures passed without real downloads or workstation changes.'
 } catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }
 finally {
     $script:NativeLockPath = $originalLockPath

@@ -85,13 +85,37 @@ exec pwsh.exe -NoProfile -NonInteractive -File "$root/windows/dev/tools.ps1" -Ho
 '@ + "`n"
 }
 
+function Invoke-NativeHookGit {
+    param([string]$RepositoryRoot, [string[]]$Arguments, [switch]$Optional)
+    $result = Invoke-NativeProcess -Command 'git' -Arguments (@('-C', $RepositoryRoot) + $Arguments)
+    if ($Optional -and $result.ExitCode -eq 1) { return }
+    if ($result.ExitCode -ne 0) { throw "Cannot configure native hook: git exit $($result.ExitCode): $($result.Output)" }
+    $result.Output
+}
+
+function Get-NativeHookLocation {
+    param([string]$RepositoryRoot)
+    $gitDir, $commonDir = (Invoke-NativeHookGit $RepositoryRoot @('rev-parse', '--path-format=absolute', '--absolute-git-dir', '--git-common-dir')) -split "`n"
+    if ($gitDir -ne $commonDir) {
+        $worktreeConfig = (Invoke-NativeHookGit $RepositoryRoot @('config', '--type=bool', '--get', 'extensions.worktreeConfig') -Optional) -eq 'true'
+        if (-not $worktreeConfig) {
+            $bare = Invoke-NativeHookGit $RepositoryRoot @('config', '--local', '--type=bool', '--get', 'core.bare') -Optional
+            $worktree = Invoke-NativeHookGit $RepositoryRoot @('config', '--local', '--get', 'core.worktree') -Optional
+            if ($bare -eq 'true' -or $null -ne $worktree) {
+                throw 'Migrate shared core.bare or core.worktree settings before enabling Git worktree config for native hooks. See git help worktree.'
+            }
+        }
+        if (-not $worktreeConfig -or $null -eq (Invoke-NativeHookGit $RepositoryRoot @('config', '--worktree', '--get', 'core.hooksPath') -Optional)) {
+            return @{ Path = Join-Path $gitDir 'hooks/pre-commit'; SetWorktreePath = $true; EnableWorktreeConfig = -not $worktreeConfig }
+        }
+    }
+    $path = Invoke-NativeHookGit $RepositoryRoot @('rev-parse', '--path-format=absolute', '--git-path', 'hooks/pre-commit')
+    @{ Path = $path; SetWorktreePath = $false; EnableWorktreeConfig = $false }
+}
+
 function Get-NativeHookPath {
     param([string]$RepositoryRoot)
-    $result = Invoke-NativeProcess -Command 'git' -Arguments @('-C', $RepositoryRoot, 'rev-parse', '--git-path', 'hooks/pre-commit')
-    if ($result.ExitCode -ne 0) { throw "Cannot resolve hook path: git exit $($result.ExitCode): $($result.Output)" }
-    $path = $result.Output
-    if (-not [IO.Path]::IsPathRooted($path)) { $path = Join-Path $RepositoryRoot $path }
-    [IO.Path]::GetFullPath($path)
+    (Get-NativeHookLocation -RepositoryRoot $RepositoryRoot).Path
 }
 
 function Assert-NativeHookOwnership {
@@ -105,11 +129,18 @@ function Assert-NativeHookOwnership {
 
 function Install-NativeHook {
     param([string]$RepositoryRoot)
-    $hookPath = Get-NativeHookPath -RepositoryRoot $RepositoryRoot
+    $location = Get-NativeHookLocation -RepositoryRoot $RepositoryRoot
+    $hookPath = $location.Path
     Assert-NativeHookOwnership -HookPath $hookPath
-    if (-not (Test-Path -LiteralPath $hookPath) -or [IO.File]::ReadAllText($hookPath) -cne (Get-NativeHookContent)) {
+    if (-not (Test-Path -LiteralPath $hookPath)) {
         $null = New-Item -ItemType Directory -Path (Split-Path $hookPath -Parent) -Force
         [IO.File]::WriteAllText($hookPath, (Get-NativeHookContent), (New-Object Text.UTF8Encoding($false)))
+    }
+    if ($location.EnableWorktreeConfig) {
+        $null = Invoke-NativeHookGit $RepositoryRoot @('config', '--local', 'extensions.worktreeConfig', 'true')
+    }
+    if ($location.SetWorktreePath) {
+        $null = Invoke-NativeHookGit $RepositoryRoot @('config', '--worktree', 'core.hooksPath', (Split-Path $hookPath -Parent))
     }
 }
 
