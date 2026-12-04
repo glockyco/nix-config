@@ -163,6 +163,7 @@
             pkgs.runCommand "check-${host.name}-login-shell" { } "touch $out";
           launchd-user-path = pkgs.callPackage ../checks/launchd-user-path-check.nix {
             hostName = host.name;
+            inherit (host) username;
             postActivation = hostConfig.system.activationScripts.postActivation.text;
           };
           darwin-switch-command = pkgs.callPackage ../packages/darwin-switch/tests.nix {
