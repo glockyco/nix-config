@@ -180,6 +180,7 @@ $history = if ($Interactive) { (Get-PSReadLineOption).AddToHistoryHandler } else
   Assert-Core ($interactive.space -ceq 'SkipAdding' -and $interactive.sensitive -ceq 'MemoryOnly') 'history must drop leading-space lines and keep the sensitive-command filter'
   Assert-Core ($interactive.stubsFirst -and $interactive.restored -and $interactive.droppedCount -eq 1) 'an interactive session must append a missing saved PATH entry once, after the inherited entries'
   function Get-CoreGit([string]$Key, [string]$Directory = $target) { Invoke-CoreNative git @('-C', $Directory, 'config', '--get', $Key) }
+  Assert-Core ((Get-CoreGit 'core.longpaths') -ceq 'true') 'native Git must enable long paths'
   Assert-Core ((Get-CoreGit 'ghq.root') -eq $platformFixture.ghqRoot) 'effective native ghq root drifted'
   foreach ($hostName in @('github.com', 'gitlab.scch.at')) {
     $rewrites = Invoke-CoreNative git @('config', '--get-all', "url.https://$hostName/.insteadOf")

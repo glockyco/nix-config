@@ -118,7 +118,7 @@ def git_value(fixture, key, cwd=None):
     return subprocess.check_output(command, cwd=cwd, env=fixture.env, text=True).strip()
 
 
-def assert_portable(fixture, facts):
+def assert_git_core(fixture, facts):
     host = facts["hosts"][fixture.host]
     platform = host["platforms"][fixture.target_os]
     require(
@@ -141,6 +141,25 @@ def assert_portable(fixture, facts):
         "core.pager": "delta",
     }.items():
         require(git_value(fixture, key) == expected, f"Git {key} drift")
+    longpaths = subprocess.run(
+        [
+            "git",
+            "config",
+            "--file",
+            str(fixture.target / ".gitconfig"),
+            "--get",
+            "core.longpaths",
+        ],
+        env=fixture.env,
+        capture_output=True,
+    )
+    require(longpaths.returncode == 1, "macOS Git config must omit core.longpaths")
+
+
+def assert_portable(fixture, facts):
+    assert_git_core(fixture, facts)
+    host = facts["hosts"][fixture.host]
+    platform = host["platforms"][fixture.target_os]
     shell = (fixture.target / ".zshrc").read_text()
     for setting in (
         "HISTSIZE=100000",
