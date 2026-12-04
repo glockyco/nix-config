@@ -13,6 +13,9 @@
       "matchUpdateTypes": [
         "minor",
         "patch",
+        "digest",
+        "pin",
+        "pinDigest",
         "lockFileMaintenance"
       ],
       "automerge": false
