@@ -1,5 +1,6 @@
 {
   hostName,
+  username,
   postActivation,
   coreutils,
   runCommand,
@@ -32,7 +33,7 @@ let
 in
 runCommand "check-${hostName}-launchd-user-path" { } ''
   set -e
-  expected='/usr/bin:/bin:/usr/sbin:/sbin:/nix/var/nix/profiles/default/bin'
+  expected='/usr/bin:/bin:/usr/sbin:/sbin:/etc/profiles/per-user/${username}/bin:/nix/var/nix/profiles/default/bin'
   printf '%s\n' config user path "$expected" > wanted
 
   /usr/libexec/PlistBuddy -c "Add :PathEnvironmentVariable string $expected" saved.plist

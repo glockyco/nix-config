@@ -44,10 +44,12 @@ in
   # configuration is owned by the portable chezmoi source.
   environment.systemPackages = [ pkgs.git ];
 
-  # GUI apps do not inherit the interactive zsh profile. Persist Nix discovery
-  # for user launchd domains across reboots; repository hooks keep pinned tools.
+  # GUI apps do not inherit the interactive zsh profile. Persist Nix and the
+  # user's profile, whose tools the managed Git configuration calls, for user
+  # launchd domains across reboots. macOS commands keep precedence; repository
+  # hooks keep pinned tools.
   system.activationScripts.postActivation.text = ''
-    launchdUserPath='/usr/bin:/bin:/usr/sbin:/sbin:/nix/var/nix/profiles/default/bin'
+    launchdUserPath='/usr/bin:/bin:/usr/sbin:/sbin:/etc/profiles/per-user/${username}/bin:/nix/var/nix/profiles/default/bin'
     if ! savedLaunchdUserPath=$(/usr/libexec/PlistBuddy -c 'Print :PathEnvironmentVariable' \
       /private/var/db/com.apple.xpc.launchd/config/user.plist 2>/dev/null) ||
       [ "$savedLaunchdUserPath" != "$launchdUserPath" ]; then
