@@ -116,7 +116,7 @@ omp plugin install --scope user <plugin>
 omp config set skills.ignoredSkills '["defuddle","json-canvas","knap","obsidian-headless"]'
 omp config set secrets.enabled true
 omp config set memory.backend off
-omp plugin install @plannotator/pi-extension@0.29.6
+omp plugin install @plannotator/pi-extension@0.29.8
 ```
 
 Add each marketplace by its GitHub `owner/repo`, never by an SSH URL, so scheduled updates fetch over HTTPS with the GitHub sign-in.

@@ -47,7 +47,7 @@
     };
 
     # Pin Plannotator releases independently; retain the vendor's own transitive inputs.
-    plannotator-packages.url = "github:numtide/llm-agents.nix/0f3fff27027ad78d23dab90bb43a4877567f6790";
+    plannotator-packages.url = "github:numtide/llm-agents.nix/580e3727f37d016b6ff12ef9cfdfa7fa2fdbfbb6";
 
     # Include upstream Karabiner rules, including the Neo2 group from `neo-layout.org/Einrichtung/macOS/`.
     karabiner-complex-modifications = {
