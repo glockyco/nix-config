@@ -27,11 +27,22 @@
       "groupName": "github actions"
     },
     {
+      "description": "The Windows OpenSpec pin moves with the Mac's openspec-packages input and the reusable workflow reference. See docs/operations/dependency-updates.md#openspec.",
       "matchManagers": [
         "npm"
       ],
       "matchPackageNames": [
         "@fission-ai/openspec"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The reusable OpenSpec workflow installs its own CLI, so its reference moves with the Mac's openspec-packages input and the Windows pin. See docs/operations/dependency-updates.md#openspec.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "glockyco/omp-agent-setup"
       ],
       "enabled": false
     },
