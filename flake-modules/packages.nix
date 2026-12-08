@@ -16,7 +16,8 @@ in
       directory = ../packages;
     }
     // {
-      inherit (inputs.llm-agents.packages.${final.stdenv.hostPlatform.system}) herdr openspec;
+      inherit (inputs.llm-agents.packages.${final.stdenv.hostPlatform.system}) herdr;
+      inherit (inputs.openspec-packages.packages.${final.stdenv.hostPlatform.system}) openspec;
       plannotator = inputs.plannotator-packages.packages.${final.stdenv.hostPlatform.system}.plannotator;
       nixosOptionsDoc = final.callPackage ../overlays/nixos-options-doc.nix {
         nixosOptionsDoc = prev.nixosOptionsDoc;

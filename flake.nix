@@ -49,6 +49,10 @@
     # Pin Plannotator releases independently; retain the vendor's own transitive inputs.
     plannotator-packages.url = "github:numtide/llm-agents.nix/580e3727f37d016b6ff12ef9cfdfa7fa2fdbfbb6";
 
+    # Pin OpenSpec independently so routine lock updates keep the release that Windows and the
+    # reusable CI workflow use. Retain the vendor's own transitive inputs.
+    openspec-packages.url = "github:numtide/llm-agents.nix/f13fb60be805d5039c7d70e0b8333e2ca540d802";
+
     # Include upstream Karabiner rules, including the Neo2 group from `neo-layout.org/Einrichtung/macOS/`.
     karabiner-complex-modifications = {
       url = "github:pqrs-org/KE-complex_modifications";
