@@ -169,7 +169,7 @@ Run `push` only when the preview shows the intended changes and nothing else. A 
 
 ## Recover
 
-Keep the previous generation until the checks and a smoke test pass. On the Mac:
+Keep the previous generation until the checks and a smoke test pass. Every Sunday at 03:15, or at the next wake, a job deletes system generations older than 30 days, except the one that was current 30 days ago, so the previous generation always survives. It logs to `/var/log/prune-system-generations.log`. On the Mac:
 
 ```sh
 sudo darwin-rebuild --list-generations | cat
