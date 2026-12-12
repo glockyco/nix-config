@@ -158,16 +158,6 @@ masId = 361309726
 masName = "Pages"
 rationale = "Keep the Apple document app that was installed before the inventory."
 
-[[hosts.macbook-pro.applications]]
-masId = 682658836
-masName = "GarageBand"
-rationale = "Keep the Apple audio app that was installed before the inventory."
-
-[[hosts.macbook-pro.applications]]
-masId = 408981434
-masName = "iMovie"
-rationale = "Keep the Apple video app that was installed before the inventory."
-
 [hosts.korolev.git]
 authorName = "Johann Glock"
 defaultEmail = "johann.glock@scch.at"
