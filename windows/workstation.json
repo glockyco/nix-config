@@ -492,6 +492,28 @@
       "versionSource": "command"
     },
     {
+      "name": "package GitLab cli",
+      "kind": "archive",
+      "id": "GLab.GLab",
+      "roles": [
+        "gitlab-cli"
+      ],
+      "scope": "user",
+      "versionPolicy": "present",
+      "root": "LOCALAPPDATA",
+      "directory": "Programs\\GitLab CLI",
+      "releaseVersion": "1.138.0",
+      "url": "https://gitlab.com/gitlab-org/cli/-/releases/v1.138.0/downloads/glab_1.138.0_windows_amd64.zip",
+      "sha256": "71861d71896de594bc20cc0dec21067fdd981187b85dafaa32096ab2436dc7af",
+      "archiveKind": "zip",
+      "payload": ".",
+      "executable": "bin\\glab.exe",
+      "versionArgs": [
+        "--version"
+      ],
+      "versionSource": "command"
+    },
+    {
       "name": "package native npm tools",
       "kind": "npm",
       "id": "@fission-ai/openspec",

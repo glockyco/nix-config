@@ -64,6 +64,7 @@ function Assert-WorkstationData {
         'typst-lsp' = 'Myriad-Dreamin.Tinymist'
         'shell' = 'PowerShell.PowerShell'
         'github-cli' = 'GitHub.cli'
+        'gitlab-cli' = 'GLab.GLab'
         'openspec' = '@fission-ai/openspec'
         'python-lsp' = '@fission-ai/openspec'
         'typescript-lsp' = '@fission-ai/openspec'

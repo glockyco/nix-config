@@ -110,9 +110,12 @@ Describe 'Workstation declaration invariants' {
             { Assert-WorkstationData -Data $script:data -ManagedPath $script:managedPath } | Should -Throw '*manifest and integrity lock*'
         }
 
-        It 'requires every stable workstation role' {
-            $script:data.applications = @($script:data.applications | Where-Object id -NE 'ZedIndustries.Zed')
-            { Assert-WorkstationData -Data $script:data -ManagedPath $script:managedPath } | Should -Throw '*Missing required application role*editor*'
+        It 'requires each workstation role' -ForEach @(
+            @{ Id = 'ZedIndustries.Zed'; Role = 'editor' }
+            @{ Id = 'GLab.GLab'; Role = 'gitlab-cli' }
+        ) {
+            $script:data.applications = @($script:data.applications | Where-Object id -NE $Id)
+            { Assert-WorkstationData -Data $script:data -ManagedPath $script:managedPath } | Should -Throw "*Missing required application role*$Role*"
         }
 
         It 'declares a user-scoped vault CLI with present policy' {
