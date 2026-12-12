@@ -45,16 +45,29 @@ function Resolve-NativeLockedPath {
     $path
 }
 
+function Read-NativeToolsManifest {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Missing native tools.json.' }
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]'Read, Delete')
+    $reader = [IO.StreamReader]::new($stream)
+    try { $reader.ReadToEnd() | ConvertFrom-Json }
+    finally { $reader.Dispose() }
+}
+
 function Get-NativeTool {
-    param([Parameter(Mandatory = $true)][string]$Name, [Parameter(Mandatory = $true)][string]$ToolsRoot)
+    param(
+        [Parameter(Mandatory = $true)][string]$Name,
+        [Parameter(Mandatory = $true)][string]$ToolsRoot,
+        [string]$ManifestPath = (Join-Path $ToolsRoot 'tools.json')
+    )
     $diagnostic = 'Run pwsh -NoProfile -NonInteractive -File windows/dev/bootstrap.ps1 from this native checkout (add -IncludeTestDependencies for test dependencies).'
     try {
         $lock = Get-NativeDependencies
-        $manifestPath = Join-Path $ToolsRoot 'tools.json'
-        if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'Missing native tools.json.' }
-        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        $manifest = Read-NativeToolsManifest -Path $ManifestPath
         $digest = (Get-FileHash -LiteralPath $script:NativeLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
-        if ($manifest.schemaVersion -ne 1 -or $manifest.lockSha256 -cne $digest) { throw 'Native tools.json does not match the repository dependency lock.' }
+        if ($manifest.schemaVersion -ne 2 -or $manifest.lockSha256 -cne $digest) { throw 'Native tools.json does not match the repository dependency lock.' }
+        if ($manifest.generation -cnotmatch '^generation-[0-9a-f]{32}$') { throw 'Native tools.json has an invalid generation.' }
+        $generationRoot = Join-Path $ToolsRoot $manifest.generation
         $expected = @($lock.tools | Where-Object { -not $_.testOnly -or $manifest.includeTestDependencies })
         if (@($manifest.tools).Count -ne $expected.Count) { throw 'Native tools.json has a different tool set than the lock.' }
         foreach ($entry in $expected) {
@@ -66,15 +79,15 @@ function Get-NativeTool {
         $matches = @($expected | Where-Object { $_.id -ceq $Name })
         if ($matches.Count -ne 1) { throw "No locked native tool named $Name." }
         $definition = $matches[0]
-        $command = Resolve-NativeLockedPath -ToolsRoot $ToolsRoot -RelativePath $definition.command
+        $command = Resolve-NativeLockedPath -ToolsRoot $generationRoot -RelativePath $definition.command
         foreach ($relative in @($definition.command) + @($definition.requiredPaths)) {
-            $required = Resolve-NativeLockedPath -ToolsRoot $ToolsRoot -RelativePath $relative
+            $required = Resolve-NativeLockedPath -ToolsRoot $generationRoot -RelativePath $relative
             if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Missing locked artifact $relative." }
         }
         $prefix = @($definition.prefixArguments | ForEach-Object {
-            if ($Name -eq 'prettier') { Resolve-NativeLockedPath -ToolsRoot $ToolsRoot -RelativePath $_ } else { $_ }
+            if ($Name -eq 'prettier') { Resolve-NativeLockedPath -ToolsRoot $generationRoot -RelativePath $_ } else { $_ }
         })
-        if ($definition.runtime) { $null = Get-NativeTool -Name $definition.runtime -ToolsRoot $ToolsRoot }
+        if ($definition.runtime) { $null = Get-NativeTool -Name $definition.runtime -ToolsRoot $ToolsRoot -ManifestPath $ManifestPath }
         $result = Invoke-NativeProcess -Command $command -Arguments @($prefix + @($definition.versionArguments))
         if ($result.ExitCode -ne 0) { throw "$Name version command exited $($result.ExitCode): $($result.Output)" }
         if ($result.Output -notmatch $definition.versionPattern -or $Matches.version -cne $definition.version) {
