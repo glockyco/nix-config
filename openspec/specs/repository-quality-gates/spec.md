@@ -524,3 +524,19 @@ The Mac's OpenSpec package SHALL come from a pinned input that routine Nix input
 - **WHEN** omp-agent-setup publishes a newer release
 - **THEN** Renovate does not propose the CI workflow reference on its own
 - **AND** the reference moves only with the Mac input and the Windows pin
+
+### Requirement: Publish verified native tools without moving executables
+
+Native developer bootstrap SHALL verify a complete installation before making it available to native tool consumers. Publication SHALL NOT require moving the directory containing the extracted tools. A failed replacement SHALL leave the previously published installation selected.
+
+#### Scenario: An extracted tool remains open
+
+- **WHEN** another process holds a verified executable open without delete sharing during publication
+- **THEN** bootstrap publishes the verified installation without retrying or requiring a scan exclusion
+- **AND** subsequent tool lookup resolves that installation
+
+#### Scenario: Replacement tools fail validation
+
+- **WHEN** an archive fails verification or a replacement tool fails its version check
+- **THEN** bootstrap reports the failure and does not publish the replacement
+- **AND** consumers cannot resolve files from the failed installation
