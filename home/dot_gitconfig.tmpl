@@ -6,6 +6,8 @@
     email = {{ $host.git.defaultEmail | quote }}
 [init]
     defaultBranch = main
+[fetch]
+    prune = true
 [pull]
     rebase = true
 [push]
