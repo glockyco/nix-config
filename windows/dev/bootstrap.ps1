@@ -144,6 +144,15 @@ function Install-NativeHook {
     }
 }
 
+function Remove-NativeRetiredTools {
+    param([string]$ToolsRoot, [string]$Generation)
+    foreach ($directory in Get-ChildItem -LiteralPath $ToolsRoot -Directory -Filter 'generation-*') {
+        if ($directory.Name -ceq $Generation -or $directory.Name -cnotmatch '^generation-[0-9a-f]{32}$') { continue }
+        try { Remove-Item -LiteralPath $directory.FullName -Recurse -Force }
+        catch { Write-Warning "Cannot remove unselected native tools at '$($directory.FullName)': $($_.Exception.Message)" }
+    }
+}
+
 function Invoke-NativeBootstrap {
     param([string]$RepositoryRoot, [string]$ToolsRoot, [string]$ArchiveCacheRoot, [switch]$SkipHook, [switch]$IncludeTestDependencies)
     if ($env:OS -ne 'Windows_NT') { throw 'The native bootstrap requires Windows x64; Darwin/Linux use the pinned Nix shell.' }
@@ -161,19 +170,28 @@ function Invoke-NativeBootstrap {
         }
     }
     if (-not $SkipHook) { Assert-NativeHookOwnership -HookPath (Get-NativeHookPath -RepositoryRoot $RepositoryRoot) }
+    $null = New-Item -ItemType Directory -Path $ToolsRoot -Force
+    $guardPath = Join-Path $ToolsRoot 'bootstrap.lock'
+    $guard = [IO.File]::Open($guardPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try {
+        Install-NativeTools -RepositoryRoot $RepositoryRoot -ToolsRoot $ToolsRoot -ArchiveCacheRoot $ArchiveCacheRoot -SkipHook:$SkipHook -IncludeTestDependencies:$IncludeTestDependencies
+    } finally { $guard.Dispose() }
+}
+
+function Install-NativeTools {
+    param([string]$RepositoryRoot, [string]$ToolsRoot, [string]$ArchiveCacheRoot, [switch]$SkipHook, [switch]$IncludeTestDependencies)
     $lock = Get-NativeDependencies
     $tools = @($lock.tools | Where-Object { -not $_.testOnly -or $IncludeTestDependencies })
     $artifacts = @($lock.artifacts | Where-Object { -not $_.testOnly -or $IncludeTestDependencies })
-    $alreadyInstalled = Test-Path -LiteralPath $ToolsRoot
-    if ($alreadyInstalled) {
+    $manifestPath = Join-Path $ToolsRoot 'tools.json'
+    if (Test-Path -LiteralPath $manifestPath) {
         $current = $true
         try {
-            $manifest = Get-Content -LiteralPath (Join-Path $ToolsRoot 'tools.json') -Raw | ConvertFrom-Json
+            $manifest = Read-NativeToolsManifest -Path $manifestPath
             $installedTools = @($lock.tools | Where-Object { -not $_.testOnly -or $manifest.includeTestDependencies })
             foreach ($definition in $installedTools) { $null = Get-NativeTool -Name $definition.id -ToolsRoot $ToolsRoot }
         } catch {
-            # A changed lock, version drift or a missing file means the tree no longer matches the lock.
-            # Reinstall through the staged swap below, which keeps the old tree until the new one verifies.
+            # Keep the existing selection until the replacement verifies.
             Write-Output "Replacing native development tools at $ToolsRoot because they no longer match windows/dev/dependencies.lock.json"
             $current = $false
         }
@@ -185,16 +203,17 @@ function Invoke-NativeBootstrap {
                     if (Test-Path -LiteralPath $cachedPath) { Test-NativeArtifactHash -Artifact $artifact -Path $cachedPath }
                 }
             }
+            Remove-NativeRetiredTools -ToolsRoot $ToolsRoot -Generation $manifest.generation
             if (-not $SkipHook) { Install-NativeHook -RepositoryRoot $RepositoryRoot }
             Write-Output "Native development tools already installed at $ToolsRoot"
             return
         }
     }
-    $parent = Split-Path $ToolsRoot -Parent
-    $null = New-Item -ItemType Directory -Path $parent -Force
-    $stage = Join-Path $parent ('native-dev-stage-' + [Guid]::NewGuid().ToString('N'))
+    $generation = 'generation-' + [Guid]::NewGuid().ToString('N')
+    $stage = Join-Path $ToolsRoot $generation
+    $candidateManifest = Join-Path $ToolsRoot "$generation.json"
     $download = Join-Path ([IO.Path]::GetTempPath()) ('native-dev-download-' + [Guid]::NewGuid().ToString('N'))
-    $backup = $null
+    $published = $false
     try {
         $null = New-Item -ItemType Directory -Path $stage
         $null = New-Item -ItemType Directory -Path $download
@@ -210,27 +229,29 @@ function Invoke-NativeBootstrap {
         # Embedded Python is isolated from user/site/PYTHONPATH and contains only the hashed wheel closure.
         [IO.File]::WriteAllText((Join-Path $stage 'python/python313._pth'), "python313.zip`n.`nLib/site-packages`n", (New-Object Text.UTF8Encoding($false)))
         $manifest = [ordered]@{
-            schemaVersion = 1
+            schemaVersion = 2
+            generation = $generation
             lockSha256 = (Get-FileHash -LiteralPath $script:NativeLockPath -Algorithm SHA256).Hash.ToLowerInvariant()
             includeTestDependencies = [bool]$IncludeTestDependencies
             tools = $tools
         }
-        [IO.File]::WriteAllText((Join-Path $stage 'tools.json'), ($manifest | ConvertTo-Json -Depth 10) + "`n", (New-Object Text.UTF8Encoding($false)))
-        foreach ($definition in $tools) { $null = Get-NativeTool -Name $definition.id -ToolsRoot $stage }
-        if ($alreadyInstalled) {
-            $backup = Join-Path $parent ('native-dev-previous-' + [Guid]::NewGuid().ToString('N'))
-            Move-Item -LiteralPath $ToolsRoot -Destination $backup
+        [IO.File]::WriteAllText($candidateManifest, ($manifest | ConvertTo-Json -Depth 10) + "`n", (New-Object Text.UTF8Encoding($false)))
+        foreach ($definition in $tools) {
+            $null = Get-NativeTool -Name $definition.id -ToolsRoot $ToolsRoot -ManifestPath $candidateManifest
         }
-        try { Move-Item -LiteralPath $stage -Destination $ToolsRoot }
-        catch {
-            if ($backup) { Move-Item -LiteralPath $backup -Destination $ToolsRoot; $backup = $null }
-            throw
-        }
-        if ($backup) { Remove-Item -LiteralPath $backup -Recurse -Force; $backup = $null }
+        # Windows can refuse to rename a directory while a scanner holds an executable open.
+        # Publish only the validated manifest. The executable tree is already at its final path.
+        [IO.File]::Move($candidateManifest, $manifestPath, $true)
+        $published = $true
+        Remove-NativeRetiredTools -ToolsRoot $ToolsRoot -Generation $generation
         if (-not $SkipHook) { Install-NativeHook -RepositoryRoot $RepositoryRoot }
         Write-Output "Native development tools installed at $ToolsRoot"
     } finally {
-        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+        if (Test-Path -LiteralPath $candidateManifest) { Remove-Item -LiteralPath $candidateManifest -Force }
+        if (-not $published -and (Test-Path -LiteralPath $stage)) {
+            try { Remove-Item -LiteralPath $stage -Recurse -Force }
+            catch { Write-Warning "Cannot remove unpublished native tools at '$stage': $($_.Exception.Message)" }
+        }
         if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Recurse -Force }
     }
 }

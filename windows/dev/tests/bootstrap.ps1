@@ -45,6 +45,9 @@ function Expand-NativeArtifact {
     $file = Join-Path $Destination $relative
     $null = New-Item -ItemType Directory -Path (Split-Path $file -Parent) -Force
     [IO.File]::WriteAllText($file, 'isolated fixture executable', (New-Object Text.UTF8Encoding($false)))
+    if ($script:HoldExtractedTool -and $Artifact.name -eq 'lefthook') {
+        $script:HeldTool = [IO.File]::Open($file, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    }
 }
 
 function Get-BootstrapFixtureVersion {
@@ -91,6 +94,8 @@ $script:ProcessFault = ''
 $script:DownloadCount = 0
 $script:ExtractionCount = 0
 $script:ProcessCount = 0
+$script:HeldTool = $null
+$script:HoldExtractedTool = $false
 try {
     $null = New-Item -ItemType Directory -Path $temp
     $fixtureArtifact = Join-Path $temp 'artifact'
@@ -114,8 +119,16 @@ try {
     & git -C $checkout config core.hooksPath $sharedHooks
     Assert-BootstrapFixture ($LASTEXITCODE -eq 0) 'could not set the fixture hook path'
     $root = Get-NativeToolsRoot -RepositoryRoot $checkout
-    Invoke-NativeBootstrap -RepositoryRoot $checkout | Out-Null
-    Assert-BootstrapFixture -Condition (Test-Path -LiteralPath (Join-Path $root 'tools.json')) -Message 'normal bootstrap did not install manifest'
+    $script:HoldExtractedTool = $true
+    try {
+        Invoke-NativeBootstrap -RepositoryRoot $checkout | Out-Null
+        $publishedHook = Get-NativeTool -Name lefthook -ToolsRoot $root
+        Assert-BootstrapFixture -Condition ($publishedHook.command -ceq $script:HeldTool.Name) -Message 'published hook is not the tool still held open'
+    } finally {
+        $script:HoldExtractedTool = $false
+        if ($script:HeldTool) { $script:HeldTool.Dispose() }
+    }
+    Write-Output 'PASS native bootstrap publishes and resolves a tool with a held file handle'
     $hook = Get-NativeHookPath -RepositoryRoot $checkout
     $hookBytes = [IO.File]::ReadAllBytes($hook)
     Assert-BootstrapFixture -Condition ($hookBytes[0] -eq 35 -and [IO.File]::ReadAllText($hook) -ceq (Get-NativeHookContent)) -Message 'hook has a BOM or differs from the owned launcher'
@@ -156,7 +169,7 @@ try {
     $corruptRoot = Join-Path $temp 'corrupt cache tools'
     Assert-BootstrapFailure 'restored archive hash' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot $corruptRoot -ArchiveCacheRoot $cache -IncludeTestDependencies -SkipHook } 'SHA-256 mismatch'
     Assert-BootstrapFailure 'installed tools restored archive hash' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot $warmTools -ArchiveCacheRoot $cache -IncludeTestDependencies -SkipHook } 'SHA-256 mismatch'
-    Assert-BootstrapFixture -Condition ($script:DownloadCount -eq $downloads -and $script:ExtractionCount -eq $extractions -and -not (Test-Path -LiteralPath $corruptRoot) -and [IO.File]::ReadAllText($cachedArtifact) -ceq 'corrupt cache') -Message 'cache corruption was redownloaded, overwritten, extracted or installed'
+    Assert-BootstrapFixture -Condition ($script:DownloadCount -eq $downloads -and $script:ExtractionCount -eq $extractions -and -not (Test-Path -LiteralPath (Join-Path $corruptRoot 'tools.json')) -and [IO.File]::ReadAllText($cachedArtifact) -ceq 'corrupt cache') -Message 'cache corruption was redownloaded, overwritten, extracted or installed'
     [IO.File]::WriteAllBytes($cachedArtifact, $cachedBytes)
     $lockBytes = [IO.File]::ReadAllBytes($script:NativeLockPath)
     $npmArtifact = @($script:FixtureLock.artifacts | Where-Object name -eq 'prettier')[0]
@@ -171,30 +184,34 @@ try {
     Assert-BootstrapFailure 'tools inside archive cache' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot (Join-Path $cache 'tools') -ArchiveCacheRoot $cache -SkipHook } 'separate, non-overlapping'
     $script:DownloadFault = 'hash'
     $freshBadCache = Join-Path $temp 'bad fresh archive cache'
-    Assert-BootstrapFailure 'fresh cache archive hash' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot (Join-Path $temp 'bad fresh cached tools') -ArchiveCacheRoot $freshBadCache -SkipHook } 'SHA-256 mismatch'
-    Assert-BootstrapFixture -Condition (@(Get-ChildItem -LiteralPath $freshBadCache).Count -eq 0 -and @(Get-ChildItem -LiteralPath $temp -Directory | Where-Object Name -like 'native-dev-stage-*').Count -eq 0) -Message 'failed download persisted an unverified archive or staged tools'
+    $badFreshTools = Join-Path $temp 'bad fresh cached tools'
+    Assert-BootstrapFailure 'fresh cache archive hash' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot $badFreshTools -ArchiveCacheRoot $freshBadCache -SkipHook } 'SHA-256 mismatch'
+    Assert-BootstrapFixture -Condition (@(Get-ChildItem -LiteralPath $freshBadCache).Count -eq 0 -and @(Get-ChildItem -LiteralPath $badFreshTools -Directory).Count -eq 0) -Message 'failed download persisted an unverified archive or staged tools'
     $script:DownloadFault = ''
     Write-Output 'PASS bootstrap archive cache cold/warm reuse, full test closure, fatal corruption/integrity, archive-only scope and staging cleanup'
 
+    $manifestPath = Join-Path $root 'tools.json'
+    $selectedManifest = [IO.File]::ReadAllText($manifestPath)
     $script:ProcessFault = 'version'
     Assert-BootstrapFailure 'version mismatch' { Get-NativeTool -Name jsonfmt -ToolsRoot $root } 'version mismatch.*bootstrap.ps1'
     Assert-BootstrapFailure 'bootstrap existing version mismatch' { Invoke-NativeBootstrap -RepositoryRoot $checkout -SkipHook } 'version mismatch'
-    Assert-BootstrapFixture -Condition (Test-Path -LiteralPath (Join-Path $root 'tools.json')) -Message 'failed reinstall removed the existing tools'
+    Assert-BootstrapFixture -Condition ([IO.File]::ReadAllText($manifestPath) -ceq $selectedManifest -and @(Get-ChildItem -LiteralPath $root -Directory).Count -eq 1) -Message 'failed reinstall changed the selection or left staged tools'
     $script:ProcessFault = 'exit'
     Assert-BootstrapFailure 'native exit propagation' { Get-NativeTool -Name lefthook -ToolsRoot $root } 'exited 23.*fixture native failure'
-    Assert-BootstrapFailure 'bootstrap native exit propagation' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot (Join-Path $temp 'native exit tools') -SkipHook } 'exited 23'
-    Assert-BootstrapFixture -Condition (-not (Test-Path -LiteralPath (Join-Path $temp 'native exit tools'))) -Message 'failed native version command installed tools'
+    $exitTools = Join-Path $temp 'native exit tools'
+    Assert-BootstrapFailure 'bootstrap native exit propagation' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot $exitTools -SkipHook } 'exited 23'
+    Assert-BootstrapFixture -Condition (-not (Test-Path -LiteralPath (Join-Path $exitTools 'tools.json'))) -Message 'failed native version command installed tools'
     $script:ProcessFault = 'closure'
     Assert-BootstrapFailure 'plugin closure mismatch' { Get-NativeTool -Name mdformat -ToolsRoot $root } 'closure mismatch'
     $script:ProcessFault = ''
 
-    $prettierPath = Join-Path $root 'prettier/package/bin/prettier.cjs'
+    $prettierPath = (Get-NativeTool -Name prettier -ToolsRoot $root).prefixArguments[0]
     Remove-Item -LiteralPath $prettierPath
     Assert-BootstrapFailure 'missing installed artifact' { Get-NativeTool -Name prettier -ToolsRoot $root } 'Missing locked artifact.*bootstrap.ps1'
     $downloads = $script:DownloadCount
     Invoke-NativeBootstrap -RepositoryRoot $checkout -SkipHook | Out-Null
-    Assert-BootstrapFixture -Condition ($script:DownloadCount -gt $downloads -and (Test-Path -LiteralPath $prettierPath)) -Message 'bootstrap did not reinstall a tree with a missing artifact'
-    $null = Get-NativeTool -Name prettier -ToolsRoot $root
+    $newPrettierPath = (Get-NativeTool -Name prettier -ToolsRoot $root).prefixArguments[0]
+    Assert-BootstrapFixture -Condition ($script:DownloadCount -gt $downloads -and $newPrettierPath -cne $prettierPath -and (Test-Path -LiteralPath $newPrettierPath) -and -not (Test-Path -LiteralPath (Split-Path $prettierPath -Parent))) -Message 'bootstrap did not replace the damaged generation'
     Write-Output 'PASS bootstrap reinstalls a tree with a missing artifact'
     $lockText = [IO.File]::ReadAllText($script:NativeLockPath)
     [IO.File]::WriteAllText($script:NativeLockPath, $lockText + "`n", (New-Object Text.UTF8Encoding($false)))
@@ -204,11 +221,16 @@ try {
     Write-Output 'PASS bootstrap replaces tools installed from an older lock'
     [IO.File]::WriteAllText($script:NativeLockPath, $lockText, (New-Object Text.UTF8Encoding($false)))
     Invoke-NativeBootstrap -RepositoryRoot $checkout -SkipHook | Out-Null
-    $manifestPath = Join-Path $root 'tools.json'
+    $manifest = Read-NativeToolsManifest -Path $manifestPath
     $manifestBytes = [IO.File]::ReadAllBytes($manifestPath)
     $manifest.tools[0].command = 'untrusted/python.exe'
     [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 10))
     Assert-BootstrapFailure 'manifest path injection' { Get-NativeTool -Name python -ToolsRoot $root } 'unlocked record'
+    [IO.File]::WriteAllBytes($manifestPath, $manifestBytes)
+    $manifest = Read-NativeToolsManifest -Path $manifestPath
+    $manifest.generation = '../outside-tools'
+    [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 10))
+    Assert-BootstrapFailure 'manifest generation injection' { Get-NativeTool -Name python -ToolsRoot $root } 'invalid generation'
     [IO.File]::WriteAllBytes($manifestPath, $manifestBytes)
     Assert-BootstrapFailure 'missing environment' { Get-NativeTool -Name ruff-format -ToolsRoot (Join-Path $temp 'absent') } 'Missing native tools.json.*bootstrap.ps1'
 
@@ -216,7 +238,7 @@ try {
     $extractions = $script:ExtractionCount
     $failedRoot = Join-Path $temp 'bad hash tools'
     Assert-BootstrapFailure 'artifact hash' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot $failedRoot -SkipHook } 'SHA-256 mismatch'
-    Assert-BootstrapFixture -Condition ($script:ExtractionCount -eq $extractions -and -not (Test-Path -LiteralPath $failedRoot)) -Message 'bad hash reached extraction or installed tools'
+    Assert-BootstrapFixture -Condition ($script:ExtractionCount -eq $extractions -and -not (Test-Path -LiteralPath (Join-Path $failedRoot 'tools.json'))) -Message 'bad hash reached extraction or installed tools'
     $script:DownloadFault = 'missing'
     Assert-BootstrapFailure 'missing download artifact' { Invoke-NativeBootstrap -RepositoryRoot $checkout -ToolsRoot (Join-Path $temp 'missing tools') -SkipHook } 'Missing downloaded artifact'
     $script:DownloadFault = ''
