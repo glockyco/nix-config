@@ -6,9 +6,11 @@ Both machines start Obsidian at sign-in, because Sync runs only while Obsidian r
 
 ## Git
 
-Both machines keep a Git clone of the vault, `~/notes` on the Mac and `~/src/github.com/glockyco/notes` on Korolev, with `https://github.com/glockyco/notes.git` as origin. Obsidian Sync carries edits between them, so a change can reach both clones. Pull with rebase before committing, which drops a change upstream already has. The vault's pre-commit hook scans for secrets with gitleaks through lefthook, which both machines install.
+Both machines keep a Git clone of the vault, `~/notes` on the Mac and `~/src/github.com/glockyco/notes` on Korolev, with `https://github.com/glockyco/notes.git` as origin. Obsidian Sync carries edits across both checkouts. Follow [the notes skill](skill://notes) to back up changes without including active edits. The vault's pre-commit hook scans for secrets with gitleaks through lefthook, which both machines install.
 
-Obsidian Sync does not carry dotfiles, so turn a synced folder into a clone in place:
+### First-time Git setup
+
+Obsidian Sync does not carry dotfiles. Use these commands only to turn a synced folder without an existing Git checkout into a clone in place:
 
 ```sh
 cd ~/notes
