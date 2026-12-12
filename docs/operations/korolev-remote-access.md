@@ -37,9 +37,9 @@ Agents use `ssh korolev-batch '<command>'`. It runs without a terminal, preserve
 
 Git HTTPS authentication works in SSH and desktop sessions through GCM's current-user DPAPI store. Complete the first sign-in locally before unattended work. Credentials stay encrypted in application-owned runtime files, outside chezmoi. Windows Credential Manager's default vault does not support SSH network logons. The [GCM credential store reference](https://github.com/git-ecosystem/git-credential-manager/blob/main/docs/credstores.md) explains both stores.
 
-OMP still needs Tern's desktop session when it loads plugins. sshd's inherited RedirectionGuard mitigation rejects the user-created plugin junctions as untrusted mount points, even though the cache files are readable directly. Changing symbolic-link evaluation or file ACLs does not fix that boundary. Keep the mitigation enabled and do not run the plugin manager elevated.
+Over plain SSH, sshd's inherited RedirectionGuard mitigation rejects every path through a link the user created as an untrusted mount point, even though the files behind it are readable directly. That covers OMP's plugin junctions, the WinGet command links in `%LOCALAPPDATA%\Microsoft\WinGet\Links`, such as `bun.exe`, and the symbolic links in a Bun `node_modules`. So OMP commands that load plugins, `bun` from WinGet and Git hooks that run tools from `node_modules` fail over SSH, while Git itself works. Changing symbolic-link evaluation or file ACLs does not fix that boundary. Keep the mitigation enabled and do not run the plugin manager elevated.
 
-Run plugin-loading commands through `tern new session <name> -- pwsh -NoProfile -File <script>`. The script writes its output to a file that `korolev-batch` reads. End the session with `tern kill session <name>`.
+Run such commands in Tern's desktop session through `tern new session <name> -- pwsh -NoProfile -File <script>`. The script writes its output to a file that `korolev-batch` reads. End the session with `tern kill session <name>`.
 
 Terminal sessions are for people. Win32-OpenSSH always reports exit status 0 for them ([#1737](https://github.com/PowerShell/Win32-OpenSSH/issues/1737)) and strips double quotes from a command passed with `ssh -t`. A terminal session also ends as soon as its stdin closes.
 
