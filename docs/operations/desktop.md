@@ -10,7 +10,9 @@ The file must grant access only to `SYSTEM` and `Administrators`. With wider per
 
 ## Sessions
 
-Agents use `ssh desktop-batch '<command>'`. No multiplexer is installed, so nothing survives a dropped connection. Windows App takes over the signed-in console session, which keeps running after disconnecting.
+Tern is installed with Stencil's installer. Start Tern from the Start menu in the signed-in desktop session. Over `ssh desktop`, run work in a Tern session with `tern new session NAME -- COMMAND` so it keeps running if SSH disconnects.
+
+SSH logs in elevated. `TERN_DAEMON_SOCKET` points the SSH client at the unelevated desktop daemon. Never start a Tern daemon over SSH. Windows App takes over the signed-in console session, which keeps running after disconnecting.
 
 Unattended access needs the desktop's Tailscale key expiry to stay disabled. Check it in PowerShell on the desktop:
 
@@ -45,10 +47,9 @@ Never enable the broad `OpenSSH SSH Server (sshd)` firewall rule or install the 
 
 ## OMP
 
-The desktop runs the standalone OMP executable, installed in binary mode and updated with `omp update`:
+Tern installs and updates OMP in `C:\Users\User\AppData\Local\Tern\omp\bin`. Start Tern before installing the personal plugin:
 
 ```powershell
-& ([scriptblock]::Create((irm https://omp.sh/install.ps1))) -Binary
 omp plugin marketplace add glockyco/omp-agent-setup
 omp plugin install --scope user personal@glockyco
 ```
