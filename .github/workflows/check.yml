@@ -45,10 +45,14 @@ jobs:
               for path in filter(None, paths):
                   classified = False
                   # These include content read by fleetSurface, chezmoi and
-                  # formatting checks.
+                  # formatting checks, and the two documents whose pins
+                  # checks/plannotator-pins.nix reads.
                   if (
                       path.endswith(".nix")
-                      or path in ("flake.lock", "formatting.json", ".chezmoiroot")
+                      or path in (
+                          "flake.lock", "formatting.json", ".chezmoiroot",
+                          "README.md", "docs/operations/korolev-windows.md",
+                      )
                       or path.startswith((
                           "flake-modules/", "modules/", "hosts/", "packages/",
                           "checks/", "lib/", "overlays/", "dns/", "home/", "openspec/",
