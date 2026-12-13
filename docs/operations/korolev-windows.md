@@ -73,10 +73,10 @@ German QWERTZ stays first and Neo second. Office derives its shortcuts from the 
 Install Tern from the Stencil download page into `%LOCALAPPDATA%\Programs\Tern` and start it only through its Start-menu shortcut. Tern updates the executable it was started from. Accept Tern's offer to install OMP, or run Install omp from its command palette. Tern then keeps OMP current. Then install the plugins and settings as the [README's OMP block](../../README.md#omp) describes, and Plannotator:
 
 ```powershell
-pwsh -NoProfile -Command { $env:PLANNOTATOR_MINIMAL = '1'; & ([scriptblock]::Create((Invoke-RestMethod https://plannotator.ai/install.ps1))) -Version v0.29.8 -VerifyAttestation }
+pwsh -NoProfile -Command { & ([scriptblock]::Create((Invoke-RestMethod https://plannotator.ai/install.ps1))) -Version v0.29.8 -Minimal -VerifyAttestation }
 ```
 
-Install Plannotator's OMP plugin with the command at the end of the [README's OMP block](../../README.md#omp). Plannotator needs the environment variable because its installer ignores the `-Minimal` switch. Without minimal mode it also installs vendor skills and commands. The [README](../../README.md#omp) explains the Obsidian skills, the ignored ones and why memory is off.
+Install Plannotator's OMP plugin with the command at the end of the [README's OMP block](../../README.md#omp). `-Minimal` installs only the binary. Without it, the installer also installs vendor skills and commands. The installer records the switch in `%USERPROFILE%\.plannotator\install-flags.json`, so its automatic updates stay minimal. The [README](../../README.md#omp) explains the Obsidian skills, the ignored ones and why memory is off.
 
 The workstation engine installs the `OMP personal plugin upgrade` scheduled task for the current user. It runs at logon and hourly, only while logged on, without elevation or opening a window. It refreshes every marketplace in [omp.toml](../../home/.chezmoidata/omp.toml) and upgrades its user-scoped plugin, as the [README](../../README.md#omp) describes. On `EPERM`, the failed refresh or upgrade gets up to four attempts, 15 seconds apart, because another process can hold plugin cache handles. Read `%LOCALAPPDATA%\WindowsConfiguration\personal-plugin-upgrade.log` for command output and results, or run the task from Task Scheduler to retry now.
 
