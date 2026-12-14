@@ -86,6 +86,10 @@ dockPosition = 8
 rationale = "The editor receives updates from its vendor."
 
 [[hosts.macbook-pro.applications]]
+cask = "codex-app"
+rationale = "This cask installs the OpenAI Codex desktop app without the standalone CLI."
+
+[[hosts.macbook-pro.applications]]
 cask = "obsidian"
 appPath = "/Applications/Obsidian.app"
 startAtLogin = true
