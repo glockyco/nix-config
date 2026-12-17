@@ -10,5 +10,5 @@
 
 ## 3. Mac
 
-- [ ] 3.1 After approved activation, confirm `herdr` is no longer on the Mac's PATH.
-- [ ] 3.2 Remove Herdr's OMP extension from `~/.omp/agent/extensions` and the folder `~/.config/herdr`, and confirm a fresh OMP session in Tern starts without it.
+- [x] 3.1 After approved activation, confirm `herdr` is no longer on the Mac's PATH.
+- [x] 3.2 Remove Herdr's OMP extension from `~/.omp/agent/extensions` and the folder `~/.config/herdr`, and confirm a fresh OMP session in Tern starts without it.
