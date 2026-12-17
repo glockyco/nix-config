@@ -8,14 +8,37 @@ let
   inherit (import ../../../shared) tailnetDnsDomain;
   cfg = config.services.tailscale;
   tailscaleSetAfterLogin = pkgs.tailscale-set-after-login.override { tailscale = cfg.package; };
+  home = config.users.users.${config.host.username}.home;
+  # One public key per source device. Remove a line and reactivate to revoke
+  # that device alone.
+  korolevKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdM+z+Cp2wKP0mXqJgBHQqaA/Qbf1x9w8/cDSWQNo9l korolev-windows";
+  desktopKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINWLBTdI4Xne2yIL9X+8bzmiKhVFRrrjbpBW0k6u1RlJ desktop";
   # Korolev's native Windows user administers the Mac and needs a terminal for
   # sudo prompts. The daemon denies forwarding and tunnels to every key.
-  # Remove a line and reactivate to revoke that key alone.
   authorizedKeys = pkgs.writeText "macbook-pro-tailnet-authorized-keys" ''
-    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdM+z+Cp2wKP0mXqJgBHQqaA/Qbf1x9w8/cDSWQNo9l korolev-windows
+    ${korolevKey}
   '';
   authorizedKeysDirectory = "/var/lib/tailnet-sshd/authorized_keys";
   authorizedKeysFile = "${authorizedKeysDirectory}/${config.host.username}";
+  # Keys that may open the Mac's Tern sessions. They grant no SSH access.
+  ternKeys = pkgs.writeText "macbook-pro-tern-remote-authorized-keys" ''
+    ${korolevKey}
+    ${desktopKey}
+  '';
+  ternKeysDirectory = "/var/lib/tern-remote/authorized_keys";
+  ternKeysFile = "${ternKeysDirectory}/${config.host.username}";
+  # `tern remote serve --listen` takes only an IP literal. Exit without an
+  # address so launchd retries instead of listening anywhere else.
+  ternRemote = pkgs.writeShellScript "tern-remote" ''
+    set -eu
+    address=$(${lib.getExe' cfg.package "tailscale"} ip -4)
+    case "$address" in
+      100.*) ;;
+      *) echo "no tailnet IPv4 address" >&2; exit 1 ;;
+    esac
+    exec /Applications/Tern.app/Contents/MacOS/tern remote serve --user \
+      --listen "$address:8376" --relay none --authorized-keys ${ternKeysFile}
+  '';
 in
 {
   options.services.tailscale.extraSetFlags = lib.mkOption {
@@ -49,6 +72,10 @@ in
         /var/lib/tailnet-sshd ${authorizedKeysDirectory}
       /usr/bin/install -o root -g wheel -m 0444 \
         ${authorizedKeys} ${authorizedKeysFile}
+      /usr/bin/install -d -o root -g wheel -m 0755 \
+        /var/lib/tern-remote ${ternKeysDirectory}
+      /usr/bin/install -o root -g wheel -m 0444 \
+        ${ternKeys} ${ternKeysFile}
     '';
 
     environment.etc."ssh/sshd_config_tailnet".text = ''
@@ -76,6 +103,14 @@ in
       ];
       RunAtLoad = true;
       KeepAlive = true;
+    };
+
+    launchd.user.agents.tern-remote.serviceConfig = {
+      ProgramArguments = [ "${ternRemote}" ];
+      RunAtLoad = true;
+      KeepAlive = true;
+      ThrottleInterval = 30;
+      StandardErrorPath = "${home}/Library/Logs/tern-remote.log";
     };
 
     launchd.daemons.tailscaled-set = lib.mkIf (cfg.extraSetFlags != [ ]) {

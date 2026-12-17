@@ -100,7 +100,7 @@ SSH endpoints come from [home/private_dot_ssh/config.tmpl](home/private_dot_ssh/
 | `ssh <host>-batch 'exit 23'` | The same host for unattended commands, with stdin preserved, no terminal and an 8-second connect timeout |
 | `sftp desktop-batch`         | File transfer. Windows paths take the form `/D:/Projects/ynab`                                           |
 
-An SSH session on the Mac, batch or not, can't read the login keychain, so `gh` and Git over HTTPS fail there. Run such commands in a Tern session on the Mac, which the [Tern skill](https://github.com/glockyco/omp-agent-setup/blob/main/plugin/skills/tern/SKILL.md) starts over SSH.
+An SSH session on the Mac, batch or not, can't read the login keychain, so `gh` and Git over HTTPS fail there. Run such commands in a Tern session on the Mac, which the [Tern skill](https://github.com/glockyco/omp-agent-setup/blob/main/plugin/skills/tern/SKILL.md) starts over SSH. Tern on Korolev and the desktop can also open the Mac's sessions directly, as [Mac Tern remote host](docs/operations/mac-tern-remote.md) describes.
 
 Windows App on the Mac connects to the desktop at `desktop.tail8768af.ts.net`. The desktop has one session, so connecting takes it over. [Personal desktop](docs/operations/desktop.md) covers its keys, Tern sessions and OpenSSH updates. [Second personal desktop](docs/operations/desktop-ac.md) covers its SSH server and Tern access. [Korolev remote access](docs/operations/korolev-remote-access.md) covers Korolev's SSH server.
 
