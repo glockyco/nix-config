@@ -13,6 +13,7 @@ let
   # that device alone.
   korolevKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOdM+z+Cp2wKP0mXqJgBHQqaA/Qbf1x9w8/cDSWQNo9l korolev-windows";
   desktopKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINWLBTdI4Xne2yIL9X+8bzmiKhVFRrrjbpBW0k6u1RlJ desktop";
+  iphoneKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFmOWAGhVAtrUo22w4JO3PEjnwyOSFjHqApJm6oUJIQx iphone-14-pro";
   # Korolev's native Windows user administers the Mac and needs a terminal for
   # sudo prompts. The daemon denies forwarding and tunnels to every key.
   authorizedKeys = pkgs.writeText "macbook-pro-tailnet-authorized-keys" ''
@@ -24,6 +25,7 @@ let
   ternKeys = pkgs.writeText "macbook-pro-tern-remote-authorized-keys" ''
     ${korolevKey}
     ${desktopKey}
+    ${iphoneKey}
   '';
   ternKeysDirectory = "/var/lib/tern-remote/authorized_keys";
   ternKeysFile = "${ternKeysDirectory}/${config.host.username}";
