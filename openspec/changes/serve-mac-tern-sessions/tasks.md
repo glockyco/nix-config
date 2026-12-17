@@ -15,9 +15,9 @@
 
 ## 4. Activate and verify (needs approval)
 
-- [ ] 4.1 After approval, activate the Mac. Verify with `tern remote doctor --host --authorized-keys /var/lib/tern-remote/authorized_keys/glockyco` and `lsof -nP -iUDP:8376` that the service listens only on the tailnet address, then record the host key fingerprint in the operations guide.
-- [ ] 4.2 In a Tern session on the desktop, pin the host key and run `tern remote doctor glockyco@macbook-pro`. Verify that `auth` reports the desktop key accepted, and that `ssh` from the desktop to the Mac is still refused.
-- [ ] 4.3 While Korolev is on the VPN or office network, pin the host key in a Tern session on Korolev and run the same doctor check. Verify that `auth` reports `korolev-windows` accepted.
+- [x] 4.1 After approval, activate the Mac. Verify with `tern remote doctor --host --authorized-keys /var/lib/tern-remote/authorized_keys/glockyco` and `lsof -nP -iUDP:8376` that the service listens only on the tailnet address, then record the host key fingerprint in the operations guide.
+- [x] 4.2 In a Tern session on the desktop, pin the host key and run `tern remote doctor glockyco@macbook-pro`. Verify that `auth` reports the desktop key accepted, and that `ssh` from the desktop to the Mac is still refused.
+- [x] 4.3 While Korolev is on the VPN or office network, pin the host key in a Tern session on Korolev and run the same doctor check. Verify that `auth` reports `korolev-windows` accepted.
 
 ## Workflow follow-up
 
