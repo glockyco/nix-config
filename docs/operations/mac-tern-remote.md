@@ -21,9 +21,13 @@ Korolev offers its `korolev-windows` key and the desktop its `id_ed25519` key. R
 
 Each device's public key is one line in `ternKeys` in tailscale.nix. Add or remove a line, merge it and activate the Mac. `tern remote doctor glockyco@macbook-pro` on a device lists the keys it offers.
 
-A phone needs the Tailscale app on the same tailnet, because the service doesn't use the relay. Add its key, then choose **Add a host by address** with `macbook-pro` in the Tern app.
+A phone needs the Tailscale app on the same tailnet, because the service doesn't use the relay. The Tern app shows no public key, so take it from a pairing:
 
-Don't use **Connect from mobile…**, **Allow connections from your devices**, **Add remote host…** or `tern remote setup` for the Mac. They install Tern's own service on UDP 8376, which collides with the managed one, and they write keys to `~/.ssh/authorized_keys`, which the managed service ignores.
+1. Stop the managed service with `launchctl bootout gui/$(id -u)/org.nixos.tern-remote`.
+1. Choose **Connect from mobile…** in Tern on the Mac and scan the code with the phone. Tern installs its own service, which saves the phone's key in `~/.ssh/authorized_keys`. Until step 3 it also listens on every interface and through Stencil's relay.
+1. Copy that line into `ternKeys`. Then stop Tern's service with `launchctl bootout user/$(id -u)/so.stencil.tern.remote`, delete `~/Library/LaunchAgents/so.stencil.tern.remote.plist`, `~/Library/LaunchAgents/so.stencil.tern.remote-login.plist` and `~/.ssh/authorized_keys`, and activate the Mac.
+
+Pairing while the managed service runs doesn't work: the service refuses to write to its root-owned key file, and Tern's own service fails because UDP 8376 is taken. Don't use **Add remote host…** or `tern remote setup` for the Mac either, for the same reasons.
 
 ## Troubleshoot
 
