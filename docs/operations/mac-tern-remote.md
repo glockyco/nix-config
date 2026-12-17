@@ -26,6 +26,7 @@ A phone needs the Tailscale app on the same tailnet, because the service doesn't
 1. Stop the managed service with `launchctl bootout gui/$(id -u)/org.nixos.tern-remote`.
 1. Choose **Connect from mobile…** in Tern on the Mac and scan the code with the phone. Tern installs its own service, which saves the phone's key in `~/.ssh/authorized_keys`. Until step 3 it also listens on every interface and through Stencil's relay.
 1. Copy that line into `ternKeys`. Then stop Tern's service with `launchctl bootout user/$(id -u)/so.stencil.tern.remote`, delete `~/Library/LaunchAgents/so.stencil.tern.remote.plist`, `~/Library/LaunchAgents/so.stencil.tern.remote-login.plist` and `~/.ssh/authorized_keys`, and activate the Mac.
+1. Activation reloads the agent only when its plist changed, so start it again with `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.nixos.tern-remote.plist`.
 
 Pairing while the managed service runs doesn't work: the service refuses to write to its root-owned key file, and Tern's own service fails because UDP 8376 is taken. Don't use **Add remote host…** or `tern remote setup` for the Mac either, for the same reasons.
 
