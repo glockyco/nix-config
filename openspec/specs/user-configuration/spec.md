@@ -24,8 +24,7 @@ Chezmoi SHALL own managed user files/setup from home; platform configuration SHA
 #### Scenario: Retain secondary workstation tools
 
 - **WHEN** the Mac configuration is built and native Windows configuration is applied
-- **THEN** the Mac retains Herdr and its chezmoi theme/settings without Ghostty
-- **AND** Herdr integration remains an explicit Mac owner operation, never an activation/chezmoi-owned OMP file
+- **THEN** no secondary terminal remains: neither Herdr nor Ghostty is installed, and no chezmoi file configures either
 - **AND** no retired WSL secondary tool package set remains
 
 ### Requirement: Shared facts have one declaration
