@@ -359,11 +359,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796554698,
-        "narHash": "sha256-HD+gzu9E9NDrh3T5CaZiCwP5JRKhu3PpNLgGcw9EtDk=",
+        "lastModified": 1797180189,
+        "narHash": "sha256-hhm/mu8BU4J3NYffSz8I7B/NChaKE8M5kbU0f/xFMGY=",
         "owner": "nix-community",
         "repo": "nix-index-database",
-        "rev": "8b44a868d76dad6f757029e918541b3803a3539d",
+        "rev": "994c41041a6b4f1e58d01fe07f69a881553678e7",
         "type": "github"
       },
       "original": {
@@ -420,12 +420,12 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1796799557,
-        "narHash": "sha256-rrW2cA6jM5VYd2NOOsqf+MhcY+SbEPWKqzGN5HQ7pIY=",
-        "rev": "1a679097240bd2402722c2ee3340320ee9b770c5",
-        "revCount": 1020098,
+        "lastModified": 1797455030,
+        "narHash": "sha256-Hfj9Ae0p9fi2b+O5NY3ohlPrzF4oZhR4WtuWeVP8AvY=",
+        "rev": "5d67bbb77f884d1241d78cc7037efa20762c5294",
+        "revCount": 1020357,
         "type": "tarball",
-        "url": "https://api.flakehub.com/f/pinned/NixOS/nixpkgs/0.2605.1020098%2Brev-1a679097240bd2402722c2ee3340320ee9b770c5/01a25e78-2bfe-79e1-a73c-cd9ee5f79345/source.tar.gz"
+        "url": "https://api.flakehub.com/f/pinned/NixOS/nixpkgs/0.2605.1020357%2Brev-5d67bbb77f884d1241d78cc7037efa20762c5294/01a28513-8d33-75e2-96d8-a7563aed5f62/source.tar.gz"
       },
       "original": {
         "type": "tarball",
