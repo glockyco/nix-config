@@ -44,7 +44,7 @@
 
     # Pin OpenSpec independently so routine lock updates keep the release that Windows and the
     # reusable CI workflow use. Retain the vendor's own transitive inputs.
-    openspec-packages.url = "github:numtide/llm-agents.nix/f13fb60be805d5039c7d70e0b8333e2ca540d802";
+    openspec-packages.url = "github:glockyco/omp-agent-setup/23e8bb8ce5c8a9d940cdead5737bd8212a9583e0";
 
     # Include upstream Karabiner rules, including the Neo2 group from `neo-layout.org/Einrichtung/macOS/`.
     karabiner-complex-modifications = {

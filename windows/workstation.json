@@ -525,7 +525,7 @@
       ],
       "scope": "user",
       "versionPolicy": "pinned",
-      "version": "2.3.0",
+      "version": "2.4.1",
       "consumer": "omp-agent-setup reusable workflow OpenSpec pin",
       "directory": "Programs\\npm",
       "nodeId": "OpenJS.NodeJS.LTS",
