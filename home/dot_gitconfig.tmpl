@@ -15,6 +15,7 @@
 [core]
     autocrlf = input
 {{- if $windows }}
+{{- /* Git for Windows needs this to remove worktrees with paths over 260 characters. */}}
     longpaths = true
 {{- end }}
     pager = delta

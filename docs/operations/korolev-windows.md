@@ -10,7 +10,7 @@ Korolev is a Windows 11 laptop managed by the employer through Intune. Work as t
 | `windows/npm/`             | Native language servers and OpenSpec, locked by npm                     |
 | `windows/Workstation.psm1` | The engine that tests and applies `workstation.json`                    |
 | `home/`                    | User files, app settings and the PowerShell profile, applied by chezmoi |
-| `windows/apply-*.ps1`      | The only Administrator operations: Neo, Zen policies and SSH            |
+| `windows/apply-*.ps1`      | Administrator configuration: Neo, Zen policies and SSH                  |
 | Applications themselves    | App profiles, credentials, sessions and anything not declared here      |
 
 `chezmoi apply` runs the engine first and then writes user files. Run the engine directly to see what differs without changing anything:
@@ -40,10 +40,10 @@ It prints one `desired:` or `drift:` line per resource and exits 0 when everythi
 
 1. Install the Neo keyboard driver. In an Administrator PowerShell 7, run `pwsh -NoProfile -File <checkout>\windows\apply-kbdneo.ps1`, then restart Windows.
 
-1. Back in the standard-user shell, review and apply:
+1. Back in the standard-user shell, [confirm the Docker Desktop license](container-runtime.md#korolev), then review and apply:
 
    ```powershell
-   chezmoi diff
+   chezmoi --override-data '{"checkMode":true}' diff
    chezmoi apply
    chezmoi verify --exclude=scripts
    ```
@@ -105,7 +105,7 @@ The profile contains literal paths for `jglock`. Update packages within a releas
 
 Applications without a version in `workstation.json` stay current through their own updater or `winget upgrade`. The engine installs them when missing and never downgrades them.
 
-To change a pinned version, an archive, a PowerShell module or a setting, edit `workstation.json` and run the dry run, then `chezmoi apply`. Archives and modules move to a new release when its version, URL and SHA-256 change together. The engine installs a module release beside older ones and never removes them. Pins exist only where a named consumer needs a version. Bun follows `omp-agent-setup/.bun-version` and OpenSpec follows the omp-agent-setup workflow.
+To change a pinned version, an archive, a PowerShell module or a setting, edit `workstation.json` and run the dry run, then `chezmoi apply`. Archives and modules move to a new release when its version, URL and SHA-256 change together. The engine installs a module release beside older ones and never removes them. Bun follows `omp-agent-setup/.bun-version`. Follow [Dependency updates](dependency-updates.md#openspec) to change the OpenSpec pin.
 
 Run the dry run and `chezmoi apply` in Korolev's desktop session, for example in a Tern session started from another host with `ssh korolev 'tern new session NAME --cwd <checkout> -- pwsh'`. Windows keeps visual settings such as animation effects per logon session, so a plain SSH session reads a different value, reports drift and fails to apply it.
 

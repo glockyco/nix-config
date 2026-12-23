@@ -78,6 +78,8 @@ let
       }) tags
     );
 
+    # Keep network reachability separate from login. Manage account keys in
+    # each host's native service, not in Tailscale SSH policy.
     grants = [
       {
         src = [ "*" ];

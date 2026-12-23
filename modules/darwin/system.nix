@@ -48,6 +48,7 @@ in
   # user's profile, whose tools the managed Git configuration calls, for user
   # launchd domains across reboots. macOS commands keep precedence; repository
   # hooks keep pinned tools.
+  # An app that sets its own PATH can still override this one.
   system.activationScripts.postActivation.text = ''
     launchdUserPath='/usr/bin:/bin:/usr/sbin:/sbin:/etc/profiles/per-user/${username}/bin:/nix/var/nix/profiles/default/bin'
     if ! savedLaunchdUserPath=$(/usr/libexec/PlistBuddy -c 'Print :PathEnvironmentVariable' \
