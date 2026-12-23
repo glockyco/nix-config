@@ -59,6 +59,8 @@ Air
 {{ if not (and (eq .chezmoi.os "darwin") $machine.roles.desktop) }}
 .ssh/korolev-known-hosts
 .ssh/desktop-ac-known-hosts
+.codex
+.codex/**
 {{ end }}
 {{ if eq .chezmoi.os "windows" }}
 .zshenv
