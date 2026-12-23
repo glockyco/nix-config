@@ -29,12 +29,10 @@ The Mac's application inventory lives in [hosts.toml](home/.chezmoidata/hosts.to
 
 ### macOS
 
-`nix develop` enters the pinned environment and installs the commit hook. The hook formats staged files and validates OpenSpec when files below `openspec/` are staged. `direnv allow` uses the same shell. Run the checks from the repository root, one Nix command at a time, because concurrent evaluations contend for the evaluation cache:
+`nix develop` enters the pinned environment and installs the commit hook. The hook formats staged files. `direnv allow` uses the same shell. Run the checks from the repository root, one Nix command at a time, because concurrent evaluations contend for the evaluation cache:
 
 ```sh
 nix fmt -- --fail-on-change
-openspec validate --all --strict
-openspec validate --archived --strict
 nix flake check --print-build-logs
 nix run .#check-darwin-build-plans
 nix build .#darwinConfigurations.macbook-pro.system
@@ -55,13 +53,13 @@ pwsh -NoProfile -File .\windows\dev\format.ps1 -Check
 pwsh -NoProfile -File .\windows\dev\ci.ps1
 ```
 
-The tools live below the checkout's Git directory and are pinned in `windows/dev/dependencies.lock.json`. `ci.ps1` validates the declaration and runs the mocked engine tests and chezmoi fixtures. It never changes the real machine. The pre-commit hook runs the static checks, and both OpenSpec validations with the workstation's pinned CLI when files below `openspec/` are staged. Windows has no Nix, so the hook only names staged `.nix` files, and CI's Nix formatting check is their gate.
+The tools live below the checkout's Git directory and are pinned in `windows/dev/dependencies.lock.json`. `ci.ps1` validates the declaration and runs the mocked engine tests and chezmoi fixtures. It never changes the real machine. The pre-commit hook runs formatting and static checks. Windows has no Nix, so the hook only names staged `.nix` files, and CI's Nix formatting check is their gate.
 
-Before merging a change to `windows/` or to Windows files in `home/`, run the engine's dry run and `chezmoi apply` on Korolev from the PR branch. See [Korolev Windows](docs/operations/korolev-windows.md).
+Before merging a change to `windows/` or to Windows files in `home/`, run the engine's dry run and, after approval, `chezmoi apply` on Korolev from the PR branch. See [Korolev Windows](docs/operations/korolev-windows.md).
 
 ### CI
 
-[CI](.github/workflows/check.yml) runs only the jobs a change affects: the Nix checks on Linux and macOS, `check (windows-latest)` and OpenSpec validation. Changes to `.github/` run every job.
+[CI](.github/workflows/check.yml) runs only the jobs a change affects: the Nix checks on Linux and macOS and `check (windows-latest)`. Changes to `.github/` run every job.
 
 ## Activate
 
@@ -101,6 +99,8 @@ SSH endpoints come from [home/private_dot_ssh/config.tmpl](home/private_dot_ssh/
 | `ssh macbook-pro`            | A shell on the Mac, from Korolev                                                                         |
 | `ssh <host>-batch 'exit 23'` | The same host for unattended commands, with stdin preserved, no terminal and an 8-second connect timeout |
 | `sftp desktop-batch`         | File transfer. Windows paths take the form `/D:/Projects/ynab`                                           |
+
+For an unattended command that needs no input, pass `-n` to SSH so it does not read the caller's stdin. Leave stdin connected for SFTP and rsync.
 
 An SSH session on the Mac, batch or not, can't read the login keychain, so `gh` and Git over HTTPS fail there. Run such commands in a Tern session on the Mac, which the [Tern skill](https://github.com/glockyco/omp-agent-setup/blob/main/plugin/skills/tern/SKILL.md) starts over SSH. Tern on Korolev and the desktop can also open the Mac's sessions directly, as [Mac Tern remote host](docs/operations/mac-tern-remote.md) describes.
 
@@ -149,6 +149,8 @@ Chezmoi's built-in age decrypts the [encrypted sources](home/dot_config/private_
 
 The Mac receives every credential. A Windows host listed under `credentials.windows` holds an identity of its own, generated there with `age-keygen`, and receives only the credentials named there. That puts the two Fastmail tokens on Korolev, SCCH's managed computer, so agents there can read private mail and save drafts of it. The draft token may write mail but has no permission to send it. Revoking a token in Fastmail ends its access. To enroll a credential for Windows, re-encrypt it on the Mac to both recipients. Other Windows hosts skip these sources.
 
+The repository checks the encrypted file format with synthetic identities. After changing recipients, verify access on the affected hosts without printing the decrypted values.
+
 To preview a change without decrypting credentials, run `chezmoi --override-data '{"checkMode":true}' diff`. Never use that override for a real apply.
 
 ## DNS
@@ -178,4 +180,4 @@ sudo darwin-rebuild --list-generations | cat
 sudo darwin-rebuild --rollback
 ```
 
-A system rollback does not restore user files. To roll them back, check out the earlier revision, review `chezmoi diff` and run `chezmoi apply`. OMP and its plugins recover through their own commands, see [OMP](#omp). For Windows, see [When something goes wrong](docs/operations/korolev-windows.md#when-something-goes-wrong).
+A system rollback does not restore user files. To roll them back, check out the earlier revision, [preview without decrypting credentials](#secrets) and run `chezmoi apply`. OMP and its plugins recover through their own commands, see [OMP](#omp). For Windows, see [When something goes wrong](docs/operations/korolev-windows.md#when-something-goes-wrong).
