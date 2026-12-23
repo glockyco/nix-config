@@ -42,6 +42,8 @@ nix build .#darwinConfigurations.macbook-pro.system
 
 `check-darwin-build-plans` rejects toolchains and language servers that would build from source instead of coming from the cache. It needs store access outside the check sandbox, so it runs as an app.
 
+The macOS job in CI reports but does not block a merge. Run these checks on the Mac before you merge a change that affects it, or read that job's result.
+
 ### Windows
 
 From a checkout on Windows, install the pinned formatters, hook and test modules once, then run the checks:

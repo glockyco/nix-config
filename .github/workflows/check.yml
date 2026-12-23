@@ -83,10 +83,11 @@ jobs:
       openspec-root: '.'
 
   darwin:
-    name: check (macos-15)
+    name: check (macOS)
     needs: changes
     if: needs.changes.outputs.nix == 'true'
-    # Static job names preserve both required contexts even when Nix is skipped.
+    # Reports without blocking a merge, because GitHub sometimes has no macOS
+    # runner free and the Mac runs the same checks before it activates anything.
     # `nix flake check` covers only the runner's own system.
     runs-on: macos-26
     steps:
@@ -110,6 +111,7 @@ jobs:
 
   linux:
     name: check (ubuntu-latest)
+    # The static name keeps the required context when Nix is skipped.
     needs: changes
     if: needs.changes.outputs.nix == 'true'
     runs-on: ubuntu-latest
