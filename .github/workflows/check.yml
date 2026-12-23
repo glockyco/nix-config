@@ -19,7 +19,6 @@ jobs:
       nix: ${{ steps.classify.outputs.nix }}
       windows: ${{ steps.classify.outputs.windows }}
       docs: ${{ steps.classify.outputs.docs }}
-      openspec: ${{ steps.classify.outputs.openspec }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,7 +34,7 @@ jobs:
           import os
           import subprocess
 
-          affected = dict.fromkeys(("nix", "windows", "docs", "openspec"), False)
+          affected = dict.fromkeys(("nix", "windows", "docs"), False)
           full = os.environ["EVENT_NAME"] != "pull_request"
           if not full:
               paths = subprocess.check_output([
@@ -55,16 +54,14 @@ jobs:
                       )
                       or path.startswith((
                           "flake-modules/", "modules/", "hosts/", "packages/",
-                          "checks/", "lib/", "overlays/", "dns/", "home/", "openspec/",
+                          "checks/", "lib/", "overlays/", "dns/", "home/",
                       ))
                   ):
                       affected["nix"] = classified = True
                   if path.startswith(("windows/", "home/")) or path in ("formatting.json", "lefthook.yml", ".chezmoiroot", ".gitattributes"):
                       affected["windows"] = classified = True
-                  if path.endswith((".md", ".markdown")) and not path.startswith(("home/", "openspec/")):
+                  if path.endswith((".md", ".markdown")) and not path.startswith("home/"):
                       affected["docs"] = classified = True
-                  if path.startswith("openspec/"):
-                      affected["openspec"] = classified = True
                   if path.startswith(".github/") or not classified:
                       full = True
           if full:
@@ -74,13 +71,6 @@ jobs:
                   print(f"{job}={str(needed).lower()}", file=output)
                   print(f"{job}={str(needed).lower()}")
           PY
-
-  openspec:
-    permissions:
-      contents: read
-    uses: glockyco/omp-agent-setup/.github/workflows/openspec.yml@23e8bb8ce5c8a9d940cdead5737bd8212a9583e0 # v0.32.0
-    with:
-      openspec-root: '.'
 
   darwin:
     name: check (macOS)

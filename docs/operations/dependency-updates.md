@@ -19,15 +19,14 @@ No updater merges or activates anything. The dependency automation repository ow
 
 ## OpenSpec
 
-One OpenSpec release serves the Mac, Korolev and CI. Routine updates leave it alone: the Mac takes the exact locked OpenSpec package from the dedicated `openspec-packages` input in [flake.nix](../../flake.nix), and Renovate skips the Windows pin and the reusable workflow reference. To advance it, change these together in one pull request:
+The Mac and Korolev use the same OpenSpec CLI version for product repositories. Routine Nix updates leave the Mac pin alone, and Renovate skips the Windows pin. Change both in one pull request:
 
-1. Release [omp-agent-setup](https://github.com/glockyco/omp-agent-setup/blob/main/README.md#coordinate-an-openspec-update) with the new CLI.
-1. Point the [CI workflow reference](../../.github/workflows/check.yml) and the dedicated `openspec-packages` input at the same reviewed full commit. Update only that flake input.
-1. Set the version in the Windows [npm manifest](../../windows/npm/package.json) and [consumer declaration](../../windows/workstation.json), then refresh the npm lock as [Korolev Windows](korolev-windows.md#change-or-update-something) describes.
+1. Point `openspec-packages` in [flake.nix](../../flake.nix) at the reviewed [omp-agent-setup](https://github.com/glockyco/omp-agent-setup) commit that packages the new release. Update only that flake input.
+1. Set the same version in the Windows [npm manifest](../../windows/npm/package.json) and [consumer declaration](../../windows/workstation.json). Refresh the npm lock as [Korolev Windows](korolev-windows.md#change-or-update-something) describes.
 
-The `openspecPins` check fails if the Mac and Windows versions differ. Run strict active and archived validation with the new CLI. Compare the candidate and active Mac closures before activation; investigate unrelated changes before switching. Run the Korolev dry run and approved apply from its desktop session. Repositories whose pre-push hook compares the host CLI with a pinned version, such as [obsidian-workbench](https://github.com/glockyco/obsidian-workbench/blob/main/scripts/validate-openspec.sh), move their pin and workflow reference with the host rollout.
+The `openspecPins` check rejects different Mac and Windows versions. Compare the candidate and active Mac closures before activation. Run the Korolev dry run and approved apply from its desktop session. If a product repository checks the installed CLI version, coordinate its pin with the host rollout.
 
-The personal Windows desktop is not managed by the Korolev declaration. To stage the same CLI for OMP there without changing another application, use the portable [native Node archive and digest](../../windows/dev/dependencies.lock.json), the released OpenSpec npm tarball verified against the npm lock's package integrity, and omp-agent-setup's vendored OpenSpec lock from that reviewed commit. Install with `npm ci --omit=dev --ignore-scripts` in a versioned per-user directory. Verify the exact Node and CLI paths and the two validation modes before selecting that version in a fresh Tern/OMP session. Do not run `openspec init` or change the Codex setup, the system Node, or persistent PATH as part of this staging.
+The Korolev declaration does not manage the personal Windows desktop. To install the same CLI there for OMP, use the portable [native Node archive and digest](../../windows/dev/dependencies.lock.json), the released OpenSpec npm tarball verified against the npm lock's package integrity, and omp-agent-setup's vendored OpenSpec lock from the reviewed commit. Install with `npm ci --omit=dev --ignore-scripts` in a versioned per-user directory, and check the Node and CLI paths in a fresh Tern and OMP session. Leave the Codex setup, the system Node and the persistent PATH as they are.
 
 ## Plannotator
 
