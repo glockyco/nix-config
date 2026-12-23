@@ -54,6 +54,8 @@ container-runtime-check
 
 The workstation engine installs Docker Desktop with the WSL 2 backend and without Windows containers. Its installer asks for Administrator credentials. Start Docker Desktop once and accept the subscription agreement. WSL 2 needs no `docker-users` membership, so the engine never changes local groups. Intune updates an existing installation, so the engine never pins or downgrades it.
 
+Before the first install, confirm Docker Desktop subscription entitlement with the employer. Intune's update package does not confirm entitlement.
+
 Verify in a new PowerShell:
 
 ```powershell

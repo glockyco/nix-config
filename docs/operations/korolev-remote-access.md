@@ -51,6 +51,8 @@ Port and agent forwarding are disabled. Nothing survives a dropped connection, a
 
 No other interface reaches sshd. It binds only the tailnet addresses, and its firewall rule admits only tailnet sources. Never enable the capability's own `OpenSSH-Server-In-TCP` rule, which admits every network.
 
+When checking a firewall change, verify that the client can reach Korolev outside the tailnet before testing that SSH is blocked. A missing route does not prove that the firewall blocks SSH.
+
 Tailscale's shields-up is off, so tailnet peers also reach Korolev's other listening ports. The [tailnet policy](../../lib/tailnet-policy.nix) decides which peers may connect.
 
 To turn SSH off, run in an Administrator PowerShell:

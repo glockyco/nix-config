@@ -17,6 +17,7 @@ D(
   CNAME("fm2._domainkey", "fm2.glockyco.com.dkim.fmhosted.com."),
   CNAME("fm3._domainkey", "fm3.glockyco.com.dkim.fmhosted.com."),
 
+  // Keep the apex TXT TTLs equal because DNS serves them as one record set.
   // Fastmail is the only authorized sender for the domain's mail.
   TXT("@", "v=spf1 include:spf.messagingengine.com ~all", TTL(3600)),
 
