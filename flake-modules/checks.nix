@@ -136,9 +136,6 @@
             assert builtins.elem pkgs.git.drvPath (
               map (package: package.drvPath) hostConfig.environment.systemPackages
             );
-            assert lib.assertMsg (
-              pkgs.openspec.version == windowsOpenSpec.version
-            ) "OpenSpec pins differ: Nix ${pkgs.openspec.version}, Windows ${windowsOpenSpec.version}";
             pkgs.runCommand "check-${host.name}-agent-tools" { nativeBuildInputs = [ pkgs.openspec ]; } ''
               reported="$(HOME="$TMPDIR" openspec --version)"
               if [ "$reported" != "${pkgs.openspec.version}" ]; then
@@ -422,6 +419,11 @@
         plannotatorPins = pkgs.callPackage ../checks/plannotator-pins.nix {
           version = pkgs.plannotator.version;
         };
+        openspecPins =
+          assert lib.assertMsg (
+            pkgs.openspec.version == windowsOpenSpec.version
+          ) "OpenSpec pins differ: Nix ${pkgs.openspec.version}, Windows ${windowsOpenSpec.version}";
+          pkgs.runCommand "check-openspec-pins" { } "touch $out";
         chezmoiFactTypes = pkgs.callPackage ../checks/chezmoi-facts-check.nix {
           hosts = config.fleet.hosts;
         };
