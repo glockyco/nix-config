@@ -63,6 +63,9 @@ in
         // {
           inherit (pkgs) openspec;
           tailnet-policy = tailnetPolicy;
+          check-darwin-build-plans = pkgs.check-darwin-build-plans.override {
+            flakeSource = self.outPath;
+          };
         }
         # Export the applied source for daemon-free configuration consumers.
         // lib.listToAttrs (
@@ -72,9 +75,6 @@ in
         )
         // lib.optionalAttrs hasDarwinHost {
           inherit (inputs.nix-darwin.packages.${system}) darwin-rebuild;
-          check-darwin-build-plans = pkgs.check-darwin-build-plans.override {
-            flakeSource = self.outPath;
-          };
         };
     };
 }

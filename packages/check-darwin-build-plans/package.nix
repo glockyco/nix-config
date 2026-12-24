@@ -15,6 +15,9 @@
 # it takes hours. A test-only dependency of one formatter tool once cost this
 # repository five of them.
 #
+# Reading a plan evaluates every Darwin output but builds none, so this also runs
+# on Linux, where CI uses it to evaluate the Mac configuration without a Mac.
+#
 # This is an app rather than a `nix flake check` derivation because a check runs
 # in a sandbox with no store access, and walking a derivation closure needs the
 # store. `nix` therefore comes from the caller's PATH: the tool has to talk to
@@ -24,7 +27,10 @@ writeShellApplication {
   meta = {
     description = "Reject Darwin build plans that compile uncached toolchains";
     mainProgram = "check-darwin-build-plans";
-    platforms = [ "aarch64-darwin" ];
+    platforms = [
+      "aarch64-darwin"
+      "x86_64-linux"
+    ];
   };
 
   runtimeInputs = [
@@ -47,16 +53,7 @@ writeShellApplication {
       exit 127
     fi
 
-    system="$(nix eval --raw --impure --expr builtins.currentSystem)"
-
-    case "$system" in
-      *-darwin) ;;
-      *)
-        echo "check-darwin-build-plans: skipped on $system."
-        echo "Nixpkgs caches these toolchains there, so a plan that names one costs nothing."
-        exit 0
-        ;;
-    esac
+    system=aarch64-darwin
 
     # Matches the source-built toolchains and language-server applications by
     # derivation name. The controls below prove that every branch still bites.
