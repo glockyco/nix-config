@@ -40,7 +40,7 @@
     };
 
     # Pin Plannotator releases independently; retain the vendor's own transitive inputs.
-    plannotator-packages.url = "github:numtide/llm-agents.nix/580e3727f37d016b6ff12ef9cfdfa7fa2fdbfbb6";
+    plannotator-packages.url = "github:numtide/llm-agents.nix/2d08469d8bfdeb852a75a928a932452325eaa9ff";
 
     # Pin OpenSpec independently so routine lock updates keep the Windows
     # release. Retain the package's own transitive inputs.
