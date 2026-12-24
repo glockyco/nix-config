@@ -74,11 +74,10 @@ jobs:
 
   darwin:
     name: check (macOS)
-    needs: changes
-    if: needs.changes.outputs.nix == 'true'
-    # Reports without blocking a merge, because GitHub sometimes has no macOS
-    # runner free and the Mac runs the same checks before it activates anything.
-    # `nix flake check` covers only the runner's own system.
+    # Runs only when started by hand. GitHub often has no macOS runner free and
+    # then fails the job without running it. The Linux job evaluates the same
+    # outputs, and the Mac builds them before it activates anything.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,8 +92,6 @@ jobs:
             extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 
-      # Reject uncached source toolchains and language servers before building
-      # repository checks. This app needs store access outside a check sandbox.
       - run: nix run --no-update-lock-file .#check-darwin-build-plans
 
       - run: nix flake check --no-update-lock-file --print-build-logs
@@ -112,6 +109,11 @@ jobs:
           extra-conf: |
             extra-substituters = https://cache.numtide.com
             extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+
+      # Evaluates every Mac output without building it, and rejects source
+      # toolchains and language servers that no cache has for the Mac. This app
+      # needs store access outside a check sandbox.
+      - run: nix run --no-update-lock-file .#check-darwin-build-plans
 
       - run: nix flake check --no-update-lock-file --print-build-logs
 

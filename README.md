@@ -38,9 +38,9 @@ nix run .#check-darwin-build-plans
 nix build .#darwinConfigurations.macbook-pro.system
 ```
 
-`check-darwin-build-plans` rejects toolchains and language servers that would build from source instead of coming from the cache. It needs store access outside the check sandbox, so it runs as an app.
+`check-darwin-build-plans` evaluates every Mac output and rejects toolchains and language servers that would build from source instead of coming from the cache. It needs store access outside the check sandbox, so it runs as an app.
 
-The macOS job in CI reports but does not block a merge. Run these checks on the Mac before you merge a change that affects it, or read that job's result.
+CI runs `check-darwin-build-plans` on Linux, so it evaluates the Mac configuration but doesn't build or test it. Run these checks on the Mac before you merge a change that affects it. When the Mac isn't available, run them on GitHub with `gh workflow run check.yml --ref <branch>`, which can fail because no macOS runner is free.
 
 ### Windows
 
