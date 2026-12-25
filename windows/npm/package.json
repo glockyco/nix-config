@@ -6,7 +6,7 @@
     "pyright": "1.1.414",
     "typescript": "6.0.3",
     "typescript-language-server": "6.1.0",
-    "svelte-language-server": "0.18.8",
+    "svelte-language-server": "0.19.3",
     "@fission-ai/openspec": "2.4.1"
   }
 }
