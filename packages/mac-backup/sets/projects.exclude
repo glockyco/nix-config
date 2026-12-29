@@ -1,0 +1,21 @@
+# Installed dependencies and tool caches. Folders named target, bin, build,
+# dist, out and obj stay in the backup, because some of them hold research
+# results.
+node_modules
+.venv
+__pycache__
+.svelte-kit
+.gradle
+.direnv
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.DS_Store
+# `erenshor extract rip` writes the Unity project again from the installed game.
+$HOME/src/github.com/glockyco/erenshor-data-mining/variants/*/unity/ExportedProject/Assets
+$HOME/src/github.com/glockyco/erenshor-data-mining/variants/*/unity/ExportedProject/Library
+$HOME/src/github.com/glockyco/erenshor-data-mining/variants/*/unity/ExportedProject/Logs
+# Copies of the game version that Steam installs. The older Ancient Kingdoms
+# versions in .local/game stay in, because Steam no longer offers them.
+$HOME/src/github.com/glockyco/ancient-kingdoms-mods/.local/tmp/private-server/bottles
+$HOME/src/hohb-work/fresh/HorsesOfHoofprintBay/Horses of Hoofprint Bay_Data

@@ -1,0 +1,12 @@
+# Caches, logs and files that the games, Steam and BepInEx create again.
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/CEF
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/HotRepl/artifacts
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/Microsoft/Windows/INetCache
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/Steam/htmlcache
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/Temp
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/**/BepInEx/cache
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/**/BepInEx/interop
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/**/Saved/Config/CrashReportClient
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/**/Saved/Crashes
+$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/**/Saved/Logs
+.DS_Store

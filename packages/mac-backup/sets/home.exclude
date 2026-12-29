@@ -1,0 +1,13 @@
+# Caches, downloads and runtime files that OMP, Codex and macOS create again.
+$HOME/.omp/run
+$HOME/.omp/natives
+$HOME/.omp/puppeteer
+$HOME/.omp/cache
+$HOME/.omp/logs
+$HOME/.omp/agent/cache
+$HOME/.codex/cache
+$HOME/.codex/log
+# Colima's virtual machine disks. Teralizer's database is exported separately.
+$HOME/.config/colima
+.DS_Store
+node_modules
