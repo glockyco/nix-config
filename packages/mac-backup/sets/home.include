@@ -1,0 +1,8 @@
+# The backup sets hold one path per line, relative to the home folder. Restic
+# expands wildcards and skips empty lines and comments. The exclude files need
+# full paths, in which restic expands $HOME.
+.omp
+.codex
+Documents
+Pictures
+.config

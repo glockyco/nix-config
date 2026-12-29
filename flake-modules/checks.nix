@@ -486,6 +486,7 @@
         powerSettingsCommand = pkgs.callPackage ../packages/power-settings/tests.nix { };
         rosettaCommand = pkgs.callPackage ../packages/rosetta/tests.nix { };
         zedConfigurationCommand = pkgs.callPackage ../packages/zed-configuration/tests.nix { };
+        macBackupCommand = pkgs.callPackage ../packages/mac-backup/tests.nix { };
       }
       // lib.optionalAttrs (self'.packages ? air-batch-check) {
         airBatchCommand = pkgs.callPackage ../packages/air-batch-check/tests.nix {

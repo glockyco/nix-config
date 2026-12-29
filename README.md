@@ -171,6 +171,10 @@ Run `push` only when the preview shows the intended changes and nothing else. A 
 
 [Dependency automation](https://github.com/glockyco/dependency-automation) opens Nix input and Plannotator PRs, and Renovate updates GitHub Actions. Neither merges nor activates anything. [Dependency operations](docs/operations/dependency-updates.md) covers review, installation and manual updates. For a manual Nix update, run `nix flake update`, or `nix flake update <input>` for one input, then review the diff and run the checks.
 
+## Back up
+
+The Mac backs up its files to an encrypted repository in Google Drive once a day. See [Mac backup](docs/operations/mac-backup.md) for what it covers, restoring files and renewing an expired sign-in.
+
 ## Recover
 
 Keep the previous generation until the checks and a smoke test pass. Every Sunday at 03:15, or at the next wake, a job deletes system generations older than 30 days, except the one that was current 30 days ago, so the previous generation always survives. It logs to `/var/log/prune-system-generations.log`. On the Mac:

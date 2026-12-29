@@ -1,0 +1,17 @@
+# Bottle settings and the registry, where Unity games keep their options.
+Library/Application Support/CrossOver/Bottles/*/*.conf
+Library/Application Support/CrossOver/Bottles/*/*.reg
+Library/Application Support/CrossOver/Bottles/*/*.json
+# AppData holds most saves.
+Library/Application Support/CrossOver/Bottles/*/drive_c/users
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/config
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/userdata
+# Saves, mods and mod settings inside the game folders.
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/steamapps/common/*/BepInEx
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/steamapps/common/*/Mods
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/steamapps/common/*/UserData
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/steamapps/common/*/plugins
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/steamapps/common/Ardenfall/Spellcast Studios
+Library/Application Support/CrossOver/Bottles/*/drive_c/Program Files (x86)/Steam/steamapps/common/*/*/WindowsNoEditor/*/Saved
+Library/Application Support/CrossOver/Bottles/*/drive_c/BloodlineLab/*/game/*/WindowsNoEditor/*/Saved
+Library/Application Support/CrossOver/Bottles/*/drive_c/Games/*/*/BepInEx
