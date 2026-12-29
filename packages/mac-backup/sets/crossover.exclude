@@ -1,6 +1,5 @@
 # Caches, logs and files that the games, Steam and BepInEx create again.
 $HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/CEF
-$HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/HotRepl/artifacts
 $HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/Microsoft/Windows/INetCache
 $HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/Steam/htmlcache
 $HOME/Library/Application Support/CrossOver/Bottles/*/drive_c/users/*/AppData/Local/Temp
