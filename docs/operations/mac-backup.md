@@ -1,6 +1,6 @@
 # Mac backup
 
-`mac-backup` saves the Mac to an encrypted restic repository in the private Google Drive. A [user agent](../../modules/roles/darwin/desktop/mac-backup.nix) starts it every hour. It backs up each set once a day, only on power and on wifi, and stops a running upload when either goes away. The next run continues where it stopped. It then keeps 14 daily, 8 weekly and 12 monthly versions of each set.
+`mac-backup` saves the Mac to an encrypted restic repository in the private Google Drive. A [user agent](../../modules/roles/darwin/desktop/mac-backup.nix) starts it every hour. It backs up each set once a day, only on power and on wifi, and stops a running upload when either goes away. It uploads at most 500 KiB/s, so that other uploads still get through. The next run continues where it stopped. It then keeps 14 daily, 8 weekly and 12 monthly versions of each set.
 
 | Set         | Contents                                                                                      |
 | ----------- | --------------------------------------------------------------------------------------------- |

@@ -14,6 +14,9 @@ late_seconds=$((3 * 24 * 60 * 60))
 # A first upload can take days. Stop it after this time to give the other sets
 # their turn. Restic keeps what it has uploaded and continues in the next run.
 longest_seconds=$((20 * 60 * 60))
+# The home connection sends about 750 to 900 KiB/s. At full speed, the backup made
+# website uploads fail and SSH connections time out.
+upload_kib_per_second=500
 
 dry_run=
 child=
@@ -255,6 +258,7 @@ back_up() {
   # Relative paths and grouping by tag let restic find the previous snapshot of
   # the set, even after the list of games changed.
   set -- backup --tag "$set" --group-by tags --retry-lock 30m \
+    --limit-upload "$upload_kib_per_second" \
     --files-from "$lists/$set.include" --exclude-file "$lists/$set.exclude"
   if [ -n "$dry_run" ]; then
     restic "$@" --dry-run --no-lock || status=$?
@@ -277,7 +281,7 @@ back_up() {
 retain() {
   local set status=0
   set -- forget --group-by tags --keep-daily 14 --keep-weekly 8 --keep-monthly 12 \
-    --prune --max-repack-size 2G
+    --prune --max-repack-size 2G --limit-upload "$upload_kib_per_second"
   for set in $sets; do
     set -- "$@" --tag "$set"
   done

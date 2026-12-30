@@ -83,6 +83,7 @@ runCommand "check-mac-backup-command" { } ''
   fresh
   job 0
   test "$(backups)" = 4
+  test "$(grep -cE '^restic (backup|forget) .*--limit-upload 500' calls)" = 5
   grep -q '^restic forget --group-by tags --keep-daily 14 --keep-weekly 8 --keep-monthly 12 .*--tag teralizer --tag crossover --tag home --tag projects' calls
   job 0
   test "$(backups)" = 4
