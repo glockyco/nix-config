@@ -6,6 +6,8 @@ path=("$HOME/.local/bin" "${path[@]}")
 {{ if eq .chezmoi.os "darwin" -}}
 export EDITOR={{ $platform.editor | quote }}
 export UNPAYWALL_EMAIL={{ .portable.research.unpaywallEmail | quote }}
+# Node otherwise fills one cache per development shell in /tmp, and nothing removes them.
+export NODE_COMPILE_CACHE="$HOME/.cache/node-compile-cache"
 {{ if $host.roles.desktop -}}
 {{ range $host.applications -}}
 {{ if and (hasKey . "appPath") (eq (base .appPath) "Tern.app") -}}

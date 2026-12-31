@@ -30,7 +30,13 @@ with pkgs;
   texliveFull
   texlab
   poppler-utils
-  (python3.withPackages (ps: [ ps.pygments ]))
+  # Agents and scripts use these for pictures, tables and data files in every project.
+  (python3.withPackages (ps: [
+    ps.numpy
+    ps.pillow
+    ps.pygments
+    ps.pyyaml
+  ]))
   aspell
   aspellDicts.en
   chezmoi
