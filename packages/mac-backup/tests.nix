@@ -144,5 +144,12 @@ runCommand "check-mac-backup-command" { } ''
   rmdir home/Documents
   job 1
   test "$(backups)" = 3
+
+  echo "old versions stay until every set is saved, so an unfinished upload is not pruned"
+  test "$(grep -c '^restic forget' calls)" = 0
+  mkdir home/Documents
+  job 0
+  test "$(backups)" = 4
+  test "$(grep -c '^restic forget' calls)" = 1
   touch "$out"
 ''
