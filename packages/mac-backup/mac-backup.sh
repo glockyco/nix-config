@@ -345,7 +345,9 @@ run() {
     back_up "$set" || status=1
     [ -z "$stopped" ] || return 0
   done
-  if [ -n "$dry_run" ] || ! done_today retention; then
+  # Pruning also deletes what an unfinished upload has already stored, because no
+  # snapshot refers to it yet.
+  if [ -n "$dry_run" ] || { [ "$status" = 0 ] && ! done_today retention; }; then
     retain || status=1
   fi
   return "$status"
