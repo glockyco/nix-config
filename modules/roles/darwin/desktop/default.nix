@@ -6,6 +6,7 @@
     ./defaults.nix
     ./power.nix
     ./fonts.nix
+    ./game-builds.nix
     ./homebrew.nix
     ./login-applications.nix
     ./mac-backup.nix
