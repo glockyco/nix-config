@@ -60,7 +60,8 @@ runCommand "check-mac-backup-command" { } ''
 
   fresh() {
     rm -rf home calls shown
-    mkdir -p home/{.omp,.codex,.config,Documents,Pictures,src} "$state/teralizer"
+    mkdir -p home/{.omp,.codex,.config,Documents,Pictures,src} "$state/teralizer" \
+      "home/Library/Application Support/diffodil"
     touch calls shown
     echo 'AC Power' > power
   }
